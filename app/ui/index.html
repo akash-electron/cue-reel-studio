@@ -1,0 +1,716 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Cue</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f7f3ea;--card:#fff;--ink:#1c1b22;--mute:#8a8794;--line:#ece6d8;--blue:#3b82f6;--blue2:#2563eb;--green:#22c55e;--red:#ef4444;--amber:#f59e0b;
+--sh:0 1px 2px rgba(60,50,20,.05),0 8px 28px rgba(60,50,20,.08);--spring:cubic-bezier(.34,1.56,.64,1);--ease:cubic-bezier(.22,1,.36,1)}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}body{font-family:Inter,-apple-system,system-ui,sans-serif;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased;overflow:hidden;font-size:14px}
+.app{display:grid;grid-template-columns:1fr 290px;height:100%}
+.main{overflow-y:auto;padding:0 34px 40px;scroll-behavior:smooth}
+.drag{height:52px;-webkit-app-region:drag;position:sticky;top:0;z-index:5;background:linear-gradient(var(--bg) 70%,transparent)}
+.side{background:#fffdf8;border-left:1px solid var(--line);padding:56px 18px 18px;overflow-y:auto;display:flex;flex-direction:column;gap:12px}
+h1{font-size:26px;font-weight:800;letter-spacing:-.03em;display:flex;align-items:center;gap:10px}
+h1 small{font-size:12px;font-weight:600;color:var(--mute);letter-spacing:0;background:#fff;border:1px solid var(--line);padding:3px 9px;border-radius:99px}
+.sub{color:var(--mute);margin:4px 0 20px}
+.card{background:var(--card);border-radius:20px;box-shadow:var(--sh);padding:18px;transition:transform .35s var(--spring),box-shadow .3s}
+.row{display:flex;gap:10px;align-items:center}
+.toggles{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.tg{display:flex;align-items:center;gap:10px;background:#fff;border-radius:99px;padding:8px 14px 8px 10px;box-shadow:var(--sh);cursor:pointer;user-select:none;font-weight:600;font-size:13px;transition:transform .3s var(--spring)}
+.tg:active{transform:scale(.95)}
+.sw{width:38px;height:22px;border-radius:99px;background:#dcd7c9;position:relative;transition:background .3s var(--ease)}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .45s var(--spring)}
+.tg.on .sw{background:var(--green)}.tg.on .sw::after{transform:translateX(16px)}
+.tg span.v{color:var(--mute);font-weight:500;width:22px}
+textarea{width:100%;height:190px;border:1.5px solid var(--line);border-radius:14px;padding:14px;font:13px/1.55 'JetBrains Mono',ui-monospace,monospace;background:#fffefb;color:var(--ink);resize:vertical;outline:none;transition:border-color .25s,box-shadow .25s}
+textarea:focus{border-color:var(--blue);box-shadow:0 0 0 4px rgba(59,130,246,.12)}
+.btn{border:0;border-radius:12px;padding:10px 18px;font:600 13.5px Inter,sans-serif;cursor:pointer;transition:transform .3s var(--spring),box-shadow .25s,background .2s;display:inline-flex;align-items:center;gap:7px}
+.btn:active{transform:scale(.94)}.btn:hover{transform:translateY(-1px)}
+.btn.pri{background:var(--blue);color:#fff;box-shadow:0 6px 18px rgba(59,130,246,.35)}.btn.pri:hover{background:var(--blue2)}
+.btn.ok{background:var(--green);color:#fff;box-shadow:0 6px 18px rgba(34,197,94,.3)}
+.btn.ghost{background:#f3eee0;color:var(--ink)}.btn.red{background:#fee2e2;color:#b91c1c}
+.btn.sm{padding:6px 11px;font-size:12px;border-radius:9px}
+.btn:disabled{opacity:.5;pointer-events:none}
+.hint{color:var(--mute);font-size:12px}
+.sec{display:flex;align-items:center;justify-content:space-between;margin:26px 0 12px}.sec h2{font-size:15px;font-weight:700}
+/* views */
+.view{animation:in .5s var(--ease)}
+@keyframes in{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
+.job{display:flex;align-items:center;gap:14px;margin-bottom:10px;cursor:pointer;animation:in .45s var(--ease)}
+.job:hover{transform:translateY(-2px) scale(1.005)}
+.job .t{flex:1;min-width:0}.job .t b{display:block;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.job .t i{font-style:normal;color:var(--mute);font-size:12px}
+.bar{height:6px;border-radius:9px;background:#efe9da;overflow:hidden;margin-top:8px}
+.bar>div{height:100%;background:linear-gradient(90deg,var(--blue),#60a5fa);border-radius:9px;transition:width .8s var(--ease)}
+.chip{font-size:11.5px;font-weight:700;padding:4px 10px;border-radius:99px;background:#eef2ff;color:#3b5bdb;white-space:nowrap}
+.chip.done{background:#dcfce7;color:#15803d}.chip.attention,.chip.failed{background:#fee2e2;color:#b91c1c}.chip.paused,.chip.retrying{background:#fef3c7;color:#b45309}.chip.queued{background:#f1efe8;color:#6b6879}.chip.stopped{background:#f1efe8;color:#6b6879}
+.back{background:none;border:0;color:var(--mute);font:600 13px Inter;cursor:pointer;margin-bottom:10px;transition:transform .3s var(--spring)}.back:hover{transform:translateX(-3px);color:var(--ink)}
+.steps{display:flex;flex-direction:column;gap:9px;margin:16px 0}
+.step{background:#fff;border-radius:16px;box-shadow:var(--sh);padding:13px 16px;cursor:pointer;transition:transform .35s var(--spring),box-shadow .3s,opacity .4s;opacity:.62}
+.step:hover{transform:translateX(3px)}
+.step.running,.step.done,.step.failed{opacity:1}
+.step.running{box-shadow:0 0 0 2px rgba(59,130,246,.35),var(--sh);transform:scale(1.012)}
+.sh{display:flex;align-items:center;gap:13px}
+.ic{width:28px;height:28px;border-radius:50%;border:2px solid #ddd6c4;display:grid;place-items:center;flex:none;transition:all .45s var(--spring);position:relative}
+.ic svg{width:16px;height:16px;stroke:#fff;stroke-width:3;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:24;stroke-dashoffset:24;transition:stroke-dashoffset .55s var(--ease) .12s}
+.step.done .ic{background:var(--green);border-color:var(--green);transform:scale(1.08)}.step.done .ic svg{stroke-dashoffset:0}
+.step.running .ic{border-color:#cfe0ff;border-top-color:var(--blue);animation:spin .8s linear infinite}
+.step.failed .ic{background:var(--red);border-color:var(--red)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.step .nm{font-weight:650;flex:1}.step .dt{color:var(--mute);font-size:12.5px;max-width:46%;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.step.running .dt{color:var(--blue2)}
+.more{display:grid;grid-template-rows:0fr;transition:grid-template-rows .45s var(--ease)}
+.step.open .more{grid-template-rows:1fr}.more>div{overflow:hidden}
+.more p{padding:11px 0 2px 41px;color:#5b5868;line-height:1.55;font-size:13px}
+.more .live{margin:8px 0 0 41px;font:12px 'JetBrains Mono',monospace;background:#f8f5ec;padding:7px 10px;border-radius:9px;color:#4a4757}
+.chk{display:flex;gap:8px;align-items:center;padding:3px 0 3px 41px;font-size:12.5px;color:#4a4757}.chk b{width:16px;text-align:center}.chk.pass b{color:var(--green)}.chk.warn b{color:var(--amber)}.chk.fail b{color:var(--red)}.chk span{color:var(--mute)}.film{margin:8px 0 4px 41px;width:calc(100% - 41px);border-radius:10px;display:block}
+.tabs{display:inline-flex;background:#ece6d6;border-radius:99px;padding:4px;position:relative;margin-bottom:18px}
+.tabs button{border:0;background:none;padding:7px 20px;font:600 13px Inter;color:var(--mute);cursor:pointer;position:relative;z-index:1;transition:color .3s}.tabs button.on{color:var(--ink)}
+.tabs i{position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 8px)/var(--n,3));background:#fff;border-radius:99px;box-shadow:var(--sh);transition:transform .5s var(--spring)}
+.tabs i{transform:translateX(calc(var(--i,0)*100%))}.seg{display:inline-flex;background:#ece6d6;border-radius:99px;padding:4px;position:relative}.seg button{border:0;background:none;padding:7px 18px;font:600 13px Inter;color:var(--mute);cursor:pointer;position:relative;z-index:1;transition:color .3s}.seg button.on{color:var(--ink)}.seg i{position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 8px)/3);background:#fff;border-radius:99px;box-shadow:var(--sh);transition:transform .5s var(--spring);transform:translateX(calc(var(--i,0)*100%))}
+.look{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:12.5px;color:var(--mute);font-weight:600}.look i{width:14px;height:14px;border-radius:50%;display:inline-block;box-shadow:0 0 0 2px #fff,0 0 0 3px #e7e1d2}
+.vsty{font:inherit;font-size:12px;padding:5px 8px;border:1px solid var(--line,#ddd);border-radius:8px;background:transparent;color:inherit}
+.vc{display:flex;align-items:center;gap:14px;margin-bottom:10px}.vc .t{flex:1}.vc b{display:block}.vc small{color:var(--mute);font-size:12px}.lic{font-size:11px;font-weight:700;background:#eef6ee;color:#166534;border-radius:99px;padding:3px 9px;white-space:nowrap}
+.ap{display:flex;align-items:center;gap:14px;background:#fff;border-radius:18px;box-shadow:var(--sh);padding:10px 16px 10px 10px;min-height:64px;box-sizing:border-box}
+.ap-b{width:44px;height:44px;border-radius:50%;border:0;background:linear-gradient(180deg,#5aa0ff,#3b82f6 60%,#2f6fe8);color:#fff;display:grid;place-items:center;cursor:pointer;flex:none;box-shadow:0 8px 18px -6px rgba(59,130,246,.55);transition:transform .3s var(--spring)}.ap-b:hover{transform:translateY(-1px)}.ap-b:active{transform:scale(.93)}
+.ap-b svg{width:18px;height:18px;fill:#fff;stroke:#fff;stroke-width:2;stroke-linejoin:round}
+.ap-m{flex:1;min-width:0}.ap-l{font:700 11px Inter;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin-bottom:3px}.ap-w{width:100%;height:34px;display:block;cursor:pointer}
+.ap-t{font:600 11.5px 'JetBrains Mono',monospace;color:var(--mute);white-space:nowrap}
+#abo{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;align-items:start}#abo .col{display:flex;flex-direction:column;gap:8px}
+.spin{width:16px;height:16px;border:2px solid #cfe0ff;border-top-color:var(--blue);border-radius:50%;animation:spin .8s linear infinite;display:inline-block}
+.styles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+.sty{cursor:pointer;text-align:center;font-weight:650;transition:transform .4s var(--spring)}.sty:hover{transform:translateY(-4px)}.sty.sel .ph{box-shadow:0 0 0 3px var(--blue),var(--sh);transform:scale(1.03)}
+.ph{height:230px;border-radius:20px;box-shadow:var(--sh);margin-bottom:8px;position:relative;overflow:hidden;transition:all .5s var(--spring);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+.ph .chip2{padding:4px 12px;border-radius:99px;font-size:11px;font-weight:800;animation:float 3s ease-in-out infinite}
+.ph .big{font-weight:900;font-size:26px;letter-spacing:-.04em;line-height:1;text-align:center;animation:float 3.4s ease-in-out infinite .3s}
+.ph .tgm{width:46px;height:26px;border-radius:99px;position:relative;animation:tgl 3.2s infinite}.ph .tgm::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;animation:tgk 3.2s infinite var(--spring)}
+.ph .bars{display:flex;flex-direction:column;gap:6px;width:70%}.ph .bars b{height:8px;border-radius:9px;animation:grow 3s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-5px)}}@keyframes tgk{0%,40%{transform:translateX(0)}50%,90%{transform:translateX(20px)}}@keyframes fxg{0%,18%{box-shadow:0 0 0 3px #3b82f6;transform:scale(1.15)}30%,100%{box-shadow:var(--sh);transform:none}}@keyframes fxw{0%{transform:scaleX(0)}40%,80%{transform:scaleX(1)}100%{transform:scaleX(0)}}@keyframes fxf{from{transform:translateY(0)}to{transform:translateY(-190px)}}@keyframes fxs{0%,25%{transform:translateX(0)}40%,65%{transform:translateX(50px)}80%,100%{transform:translateX(100px)}}@keyframes fxz{50%{transform:scale(1.4) translate(-8%,-6%)}}@keyframes fxc{0%{stroke-dashoffset:1}40%,80%{stroke-dashoffset:0}100%{stroke-dashoffset:1}}
+@keyframes fxr{to{transform:rotate(360deg)}}@keyframes fxk{0%,70%{clip-path:circle(150% at 50% 50%)}90%,100%{clip-path:circle(0 at 50% 50%)}}@keyframes fxfl{0%,80%{opacity:1}90%{opacity:.2}100%{opacity:1}}
+@keyframes fxk2{50%{opacity:0}}
+@keyframes tgl{0%,40%{filter:saturate(.2) brightness(1.2)}50%,90%{filter:none}}@keyframes grow{0%{transform:scaleX(.3)}50%{transform:scaleX(1)}100%{transform:scaleX(.3)}}
+.bars b:nth-child(1){transform-origin:left}.bars b:nth-child(2){transform-origin:left;animation-delay:.4s}
+.sw8{display:flex;flex-wrap:wrap;gap:12px}.pre{width:92px;cursor:pointer;text-align:center;font-size:12px;font-weight:600;transition:transform .4s var(--spring)}.pre:hover{transform:translateY(-3px)}
+.pre .dots{height:44px;border-radius:14px;display:flex;align-items:flex-end;justify-content:center;gap:5px;padding-bottom:9px;box-shadow:var(--sh);margin-bottom:6px;transition:all .45s var(--spring)}.pre .dots i{width:12px;height:12px;border-radius:50%}
+.pre.sel .dots{box-shadow:0 0 0 3px var(--blue),var(--sh);transform:scale(1.08)}
+.cust{display:flex;gap:12px;align-items:center;margin-top:14px;animation:in .4s var(--ease)}.cust label{font-size:12px;font-weight:600;color:var(--mute);display:flex;align-items:center;gap:6px}.cust input{width:40px;height:30px;border:0;border-radius:8px;padding:0;background:none;cursor:pointer}
+.seeall{font-size:12.5px;font-weight:600;color:var(--blue2);cursor:pointer;transition:transform .3s var(--spring)}.seeall:hover{transform:translateX(3px)}.lsearch{border:0;border-radius:14px;padding:10px 14px;width:220px;font:500 13.5px Inter;background:#fff;box-shadow:0 0 0 1px var(--line);outline:none}.lsearch:focus{box-shadow:0 0 0 2px rgba(59,130,246,.45)}
+.th{width:60px;height:90px;border-radius:12px;background:#f1ecdf;overflow:hidden;flex:none;position:relative}.th video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;animation:fade .25s}.th .pl{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;transition:opacity .25s}.th .pl svg{width:22px;height:22px;fill:#fff;filter:drop-shadow(0 1px 4px rgba(0,0,0,.5));background:rgba(0,0,0,.28);border-radius:50%;padding:7px;box-sizing:content-box}.job:hover .th .pl{opacity:0}.th .du{position:absolute;right:4px;bottom:4px;font:700 10px Inter;color:#fff;background:rgba(20,20,30,.65);border-radius:6px;padding:2px 5px}.th .nr{position:absolute;inset:0;display:grid;place-items:center;text-align:center;font:700 10px Inter;color:#b91c1c;padding:4px}.th img{width:100%;height:100%;object-fit:cover;display:block;animation:fade .4s}
+.seg i{width:calc((100% - 8px)/var(--n,3))!important}.seg button{padding:7px 14px;flex:1 1 0;white-space:nowrap;text-align:center}#ls button{min-width:140px}#lt button{min-width:100px}.seg:not(#ls):not(#lt):not(#vg):not(#vgl) button{min-width:92px}#vg button,#vgl button{min-width:110px}
+.meter{position:fixed;top:14px;right:318px;z-index:20;display:flex;align-items:center;gap:8px;background:#fff;border-radius:99px;padding:7px 14px;box-shadow:var(--sh);font:600 11.5px Inter;color:var(--mute);opacity:0;transform:translateY(-8px);pointer-events:none;transition:all .4s var(--spring)}.meter.on{opacity:1;transform:none}.meter b{color:var(--ink);width:30px}.mb{width:46px;height:6px;border-radius:9px;background:#efe9da;overflow:hidden}.mb i{display:block;height:100%;background:linear-gradient(90deg,var(--blue),var(--green));transition:width .8s var(--ease)}
+.idea{display:flex;gap:10px;align-items:center;margin-bottom:12px}.idea input{flex:1;border:0;border-radius:14px;padding:11px 14px;font:500 13.5px Inter;background:#fff;box-shadow:0 0 0 1px var(--line);outline:none}.idea input:focus{box-shadow:0 0 0 2px rgba(59,130,246,.45)}
+.hs{display:flex;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap;font-size:12.5px}.hs .sc{font:800 12px Inter;padding:4px 11px;border-radius:99px}.hs .sc.good{background:#dcfce7;color:#15803d}.hs .sc.warn{background:#fef3c7;color:#b45309}.hs ul{margin:6px 0 0 18px;color:#5b5868;line-height:1.55;width:100%}
+.ai-r{display:flex;align-items:center;gap:14px;margin-bottom:10px}.ai-r .t{flex:1;min-width:0}.ai-r input.m{width:210px;border:0;border-radius:12px;padding:9px 12px;font:500 12.5px 'JetBrains Mono',monospace;background:#fff;box-shadow:0 0 0 1px var(--line);outline:none}.kwi{border:0;border-radius:10px;padding:7px 12px;width:130px;font:700 13px 'JetBrains Mono',monospace;background:#fff;box-shadow:0 0 0 1px var(--line);outline:none;text-transform:uppercase}.kwi:focus{box-shadow:0 0 0 2px rgba(59,130,246,.45)}
+.car{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 10px}.car img{height:380px;border-radius:16px;box-shadow:var(--sh);scroll-snap-align:start;flex:none}
+.fx{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}.fxc{display:flex;flex-direction:column;gap:10px}.fxc>.row{margin-top:auto}.fxp{height:150px;border-radius:16px;background:#f3efe4;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.cover{width:120px;border-radius:12px;display:block;box-shadow:var(--sh)}
+.result{display:grid;grid-template-columns:260px 1fr;gap:18px;animation:in .6s var(--spring)}
+video{width:100%;border-radius:16px;background:#000;max-height:520px;display:block}
+pre.cap{white-space:pre-wrap;font:13px/1.55 Inter;background:#fbf8f0;border-radius:12px;padding:12px;max-height:260px;overflow:auto}
+.err{background:#fef2f2;color:#991b1b;border-radius:12px;padding:10px 12px;font-size:12.5px;margin-top:10px;white-space:pre-wrap;word-break:break-word}
+/* side */
+.side h3{font-size:12px;font-weight:700;color:var(--mute);letter-spacing:.06em;text-transform:uppercase;display:flex;justify-content:space-between;align-items:center}
+.pj{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:14px;cursor:pointer;transition:all .35s var(--spring);position:relative;font-weight:600}
+.pj:hover{background:#f6f1e3}.pj.sel{background:#fff;box-shadow:var(--sh);transform:translateX(-3px)}
+.pj .dot{width:9px;height:9px;border-radius:50%;background:var(--blue);flex:none}.pj .n{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pj .x{opacity:0;border:0;background:none;color:var(--mute);cursor:pointer;font-size:16px;transition:all .25s}.pj:hover .x{opacity:1}.pj .x:hover{color:var(--red);transform:scale(1.2)}
+.pj .cnt{font-size:11px;color:var(--mute);font-weight:600}
+.add{display:flex;gap:6px;animation:in .35s var(--ease)}.add input{flex:1;min-width:0;border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;font:13px Inter;outline:none;background:#fff}.add input:focus{border-color:var(--blue)}
+.modal{position:fixed;inset:0;background:rgba(40,35,20,.32);backdrop-filter:blur(5px);display:grid;place-items:center;z-index:50;animation:fade .25s}
+.modal>div{background:#fff;border-radius:22px;padding:24px;width:min(360px,92vw);max-width:420px;box-shadow:0 30px 80px rgba(0,0,0,.25);animation:pop .5s var(--spring)}
+.modal h4{font-size:17px;margin-bottom:6px}.modal p{color:var(--mute);margin-bottom:16px;line-height:1.5}.modal .row{justify-content:flex-end}.modal input{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:10px;margin-bottom:14px;font:13px Inter;outline:none}
+@keyframes fade{from{opacity:0}}@keyframes pop{from{opacity:0;transform:scale(.88) translateY(12px)}}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1c1b22;color:#fff;padding:11px 18px;border-radius:14px;font-weight:600;z-index:60;animation:pop .5s var(--spring);box-shadow:0 14px 40px rgba(0,0,0,.3)}
+.empty{text-align:center;color:var(--mute);padding:30px 0}
+
+.actions .btn{margin:0}.actions{display:flex;align-items:center;gap:12px;margin-top:14px}.actions #msg{flex:1;min-width:0;line-height:1.3}.actions #make{margin-left:auto}
+.btn{height:40px;line-height:1}.btn.sm{height:34px}
+/* ---- polish: shared Button + Dropdown ---- */
+.btn{border-radius:14px;gap:8px;position:relative;will-change:transform}
+.btn svg{width:15px;height:15px;stroke:currentColor;stroke-width:2.4;fill:none;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.btn.pri{background:linear-gradient(180deg,#5aa0ff,#3b82f6 60%,#2f6fe8);box-shadow:0 8px 20px -6px rgba(59,130,246,.55),inset 0 1px 0 rgba(255,255,255,.35)}
+.btn.pri:hover{background:linear-gradient(180deg,#6cacff,#4a8ef8 60%,#3a7af0)}
+.btn.ok{background:linear-gradient(180deg,#44d77a,#22c55e 60%,#16a34a);box-shadow:0 8px 20px -6px rgba(34,197,94,.5),inset 0 1px 0 rgba(255,255,255,.35)}
+.btn.sec{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(60,50,20,.06),0 0 0 1px var(--line)}.btn.sec:hover{box-shadow:0 6px 16px -6px rgba(60,50,20,.2),0 0 0 1px #ddd5c0}
+.btn.ghost{background:transparent;color:#5b5868}.btn.ghost:hover{background:#f3eee0}
+.btn.red{background:#fff;color:#b91c1c;box-shadow:0 0 0 1px #fecaca}.btn.red:hover{background:#fef2f2}
+.btn:hover{transform:translateY(-2px)}.btn:active{transform:scale(.97) translateY(0);transition-duration:.12s}
+.btn.loading{pointer-events:none;opacity:.9}.btn.loading>svg{display:none}.btn.loading::before{content:"";width:14px;height:14px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite}
+.btn.sec.loading::before,.btn.ghost.loading::before{border-color:#cfe0ff;border-top-color:var(--blue)}
+.btn.sm{padding:7px 13px;font-size:12.5px;border-radius:12px}.btn.sm svg{width:13px;height:13px}
+.wv{display:inline-flex;align-items:center;gap:2px;height:14px}.wv i{width:3px;border-radius:2px;background:currentColor;animation:wv .9s ease-in-out infinite}.wv i:nth-child(2){animation-delay:.15s}.wv i:nth-child(3){animation-delay:.3s}.wv i:nth-child(4){animation-delay:.45s}
+@keyframes wv{0%,100%{height:4px}50%{height:14px}}
+.dd{position:relative;display:inline-block;min-width:260px}
+.dd-t{width:100%;display:flex;align-items:center;gap:10px;background:#fff;border:0;border-radius:14px;padding:9px 12px;font:600 13.5px Inter;color:var(--ink);cursor:pointer;box-shadow:0 1px 2px rgba(60,50,20,.06),0 0 0 1px var(--line);transition:box-shadow .25s,transform .3s var(--spring);text-align:left}
+.dd-t:hover{box-shadow:0 6px 16px -6px rgba(60,50,20,.2),0 0 0 1px #ddd5c0}.dd-t:active{transform:scale(.98)}.dd.open .dd-t{box-shadow:0 0 0 2px rgba(59,130,246,.45)}
+.dd-ic{width:30px;height:30px;border-radius:10px;background:#eef2ff;color:var(--blue2);display:grid;place-items:center;flex:none}.dd-ic svg{width:15px;height:15px;stroke:currentColor;stroke-width:2.2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.dd-tx{flex:1;min-width:0}.dd-tx b{display:block;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dd-tx small{display:block;color:var(--mute);font-size:11.5px;font-weight:500;white-space:normal;line-height:1.7}
+.chev{width:16px;height:16px;stroke:var(--mute);stroke-width:2.4;fill:none;stroke-linecap:round;stroke-linejoin:round;transition:transform .45s var(--spring)}.dd.open .chev{transform:rotate(180deg)}
+.dd-m{position:absolute;top:calc(100% + 8px);left:0;right:0;min-width:440px;background:#fff;border-radius:14px;box-shadow:0 22px 60px -12px rgba(40,35,20,.3),0 0 0 1px var(--line);padding:6px;z-index:30;opacity:0;transform:scale(.9) translateY(-6px);transform-origin:top left;pointer-events:none;transition:opacity .18s,transform .45s var(--spring)}
+.dd.open .dd-m{opacity:1;transform:none;pointer-events:auto}
+.dd-l{position:relative}.dd-c{position:relative;z-index:1}.dd-hd{font:700 10.5px Inter;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);padding:8px 10px 4px}.dd-m{max-height:440px;overflow-y:auto}.dd-w{position:relative}.dd-it.off{opacity:.62}.dd-it.off:hover{opacity:1}.dd-sz{display:inline-flex;align-items:center;gap:5px;font:600 11.5px Inter;color:var(--mute);white-space:nowrap}.dd-sz svg{width:13px;height:13px;stroke:currentColor;stroke-width:2.2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.dd-tx small em{font-style:normal;font-size:10.5px;font-weight:700;background:#eef0f6;color:#4b5068;border-radius:99px;padding:2px 7px;margin-right:5px;display:inline-block}.dd-tx small em.nc{background:#fee2e2;color:#b91c1c}
+.dd-x{display:grid;grid-template-rows:0fr;transition:grid-template-rows .4s var(--ease)}.dd-x.show{grid-template-rows:1fr}.dd-x>div{overflow:hidden}.dd-x p{margin:0;padding:2px 12px 8px 50px;font-size:12px;color:#5b5868;line-height:1.45}.dd-x .btn{margin:0 0 10px 50px}
+.dd-h{position:absolute;left:0;right:0;top:0;height:50px;border-radius:10px;background:#f3f0e6;transition:transform .3s var(--ease),opacity .2s;opacity:0;z-index:0}
+.dd-it{position:relative;z-index:1;display:flex;align-items:center;gap:10px;padding:8px 8px;border-radius:10px;cursor:pointer;min-height:50px;box-sizing:border-box}
+.dd-it .ck{width:16px;height:16px;stroke:var(--blue2);stroke-width:3;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:24;stroke-dashoffset:24;transition:stroke-dashoffset .4s var(--ease)}.dd-it.sel .ck{stroke-dashoffset:0}
+.dd.up .dd-m{top:auto;bottom:calc(100% + 8px);transform-origin:bottom left}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<div class="app">
+  <div class="main" id="main"><div class="drag"></div><div class="meter" id="meter"></div><div class="tabs" id="tabs"><i></i><button data-t="studio" class="on">Studio</button><button data-t="library">Library</button><button data-t="styles">Styles</button><button data-t="voices">Voices</button><button data-t="finetune">Fine-tune</button><button data-t="effects">Effects</button><button data-t="ai">AI Models</button></div><div id="view"></div></div>
+  <aside class="side">
+    <h3>Projects <button class="btn sec sm" id="addBtn"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add</button></h3>
+    <div id="addBox"></div>
+    <div id="projects" style="display:flex;flex-direction:column;gap:4px"></div>
+    <div style="margin-top:auto" class="hint">Closing the window keeps Cue running in the menu bar. Quit with ⌘Q.</div>
+  </aside>
+</div>
+<div id="layer"></div>
+<script>
+const TOKEN = (window.studio && window.studio.token) || '';
+const H = {Authorization: 'Bearer ' + TOKEN, 'Content-Type': 'application/json'};
+const api = (m, p, b) => fetch(p, {method: m, headers: H, body: b ? JSON.stringify(b) : undefined}).then(async r => ({ok: r.ok, ...(await r.json().catch(() => ({})))}));
+const $ = (s, r = document) => r.querySelector(s);
+const STEP = {
+  script: ['Script read', 'Reads and validates your script: scene types are valid, caption exists, the day number is free.'],
+  voice: ['Voice lines', 'The Chatterbox model speaks every scene line in your cloned voice. A line seen before comes straight from cache.'],
+  whisper: ['Whisper voice check', 'Whisper listens to every line and compares it with the script. Below 0.60 similarity the line is regenerated with a new seed.'],
+  timing: ['Scene timing', 'Each scene starts with its voice line. Total length and the beat drop are decided here.'],
+  music: ['Music + SFX', 'A lo-fi music bed plus keyboard, tick and whoosh sounds are generated per scene with numpy.'],
+  render: ['Render', 'Remotion renders the 1080x1920 video frame by frame. This is the longest step.'],
+  mix: ['Mix', 'Music ducks under the voice (sidechain), SFX sit separately, everything is mixed into one track.'],
+  loudness: ['Loudness', 'Normalised to -14 LUFS for Instagram with true peak below -1 dB.'],
+  final: ['Final checks', 'Plays the finished file back: full decode, audio present and not silent, audio/video length match, black or frozen frames. Also builds a filmstrip, caption.txt and report.txt.'],
+};
+const ICON = {chip: '<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/>', spark: '<path d="M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2z"/>', play: '<path d="M7 4.5v15l12-7.5z"/>', pause: '<path d="M8 5v14M16 5v14"/>', stop: '<rect x="6" y="6" width="12" height="12" rx="2"/>', plus: '<path d="M12 5v14M5 12h14"/>', check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>', retry: '<path d="M4 12a8 8 0 1 0 3-6.2M4 4v5h5"/>', copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/>', mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>', dl: '<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>'};
+const ic = n => `<svg viewBox="0 0 24 24">${ICON[n]}</svg>`;
+function dropdown(host, o) { // o: {items:[{head:'Ready'} | {v,name,tags:[],icon,off,size,note,action}], value, onChange, onAction}
+  let items = o.items, value = o.value, hi = -1, openX = null;
+  host.innerHTML = `<div class="dd"><button class="dd-t" type="button"><span class="dd-ic"></span><span class="dd-tx"><b></b><small></small></span><svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button><div class="dd-m"><div class="dd-l"><i class="dd-h"></i><div class="dd-c"></div></div></div></div>`;
+  const dd = $('.dd', host), t = $('.dd-t', host), c = $('.dd-c', host), h = $('.dd-h', host);
+  const tags = a => (a || []).map(x => `<em class="${/non-?commercial/i.test(x) ? 'nc' : ''}">${esc(x)}</em>`).join('');
+  const sel = () => items.filter(x => !x.head);
+  const paint = () => { const it = sel().find(x => x.v === value && !x.off) || sel().find(x => !x.off); if (it) { value = it.v; $('.dd-ic', t).innerHTML = `<svg viewBox="0 0 24 24">${ICON[it.icon || 'mic']}</svg>`; $('b', t).textContent = it.name; $('small', t).innerHTML = tags(it.tags); }
+    let k = -1; c.innerHTML = items.map(x => { if (x.head) return `<div class="dd-hd">${esc(x.head)}</div>`; k++;
+      const x2 = x.off ? `<div class="dd-x ${openX === x.v ? 'show' : ''}"><div><p>${esc(x.size || '')} download${x.note ? ' · ' + esc(x.note) : ''}</p>${x.action ? `<button class="btn pri sm" data-act="${esc(x.v)}" ${x.action.disabled ? 'disabled' : ''}>${ic('dl')}${esc(x.action.label)}</button>` : ''}</div></div>` : '';
+      return `<div class="dd-w"><div class="dd-it ${x.v === value && !x.off ? 'sel' : ''} ${x.off ? 'off' : ''}" data-i="${k}"><span class="dd-ic"><svg viewBox="0 0 24 24">${ICON[x.icon || 'mic']}</svg></span><span class="dd-tx"><b>${esc(x.name)}</b><small>${tags(x.tags)}</small></span>${x.off ? `<span class="dd-sz">${ic('dl')}${esc(x.size || '')}</span>` : '<svg class="ck" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'}</div>${x2}</div>`; }).join('');
+    c.querySelectorAll('.dd-it').forEach(e => { e.onmouseenter = () => move(+e.dataset.i); e.onclick = ev => { ev.stopPropagation(); pick(+e.dataset.i); }; });
+    c.querySelectorAll('[data-act]').forEach(b => b.onclick = ev => { ev.stopPropagation(); const it = sel().find(x => x.v === b.dataset.act); o.onAction && o.onAction(it); }); };
+  const move = i => { const els = [...c.querySelectorAll('.dd-it')]; hi = Math.max(0, Math.min(els.length - 1, i)); const e = els[hi]; if (!e) return; h.style.opacity = 1; h.style.height = e.offsetHeight + 'px'; h.style.transform = `translateY(${e.getBoundingClientRect().top - c.parentNode.getBoundingClientRect().top}px)`; };
+  const pick = i => { const it = sel()[i]; if (it.off) { openX = openX === it.v ? null : it.v; paint(); setTimeout(() => move(i), 20); return; } value = it.v; close(); paint(); o.onChange && o.onChange(value); };
+  const open = () => { dd.classList.add('open'); setTimeout(() => move(Math.max(0, sel().findIndex(x => x.v === value))), 30); }, close = () => { dd.classList.remove('open'); h.style.opacity = 0; openX = null; paint(); };
+  t.onclick = e => { e.stopPropagation(); dd.classList.contains('open') ? close() : open(); };
+  t.onkeydown = e => { const isO = dd.classList.contains('open');
+    if (e.key === 'ArrowDown') { e.preventDefault(); isO ? move(hi + 1) : open(); } else if (e.key === 'ArrowUp') { e.preventDefault(); isO ? move(hi - 1) : open(); }
+    else if (e.key === 'Enter' && isO) { e.preventDefault(); pick(hi); } else if (e.key === 'Escape') close(); };
+  document.addEventListener('click', e => { if (!host.contains(e.target)) close(); });
+  paint();
+  return {get value() { return value; }, set(it, v) { items = it; if (v !== undefined) value = v; paint(); }};
+}
+const TICK = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+let manualPick = null, tab = 'studio', S = {projects: [], jobs: [], settings: {}}, cur = localStorage.getItem('proj') || 'dev_electron', openJob = null, openSteps = new Set(), builtFor = null;
+
+async function poll() {
+  try { const r = await api('GET', '/api/state'); if (r.projects) { S = r; render(); } } catch {}
+  setTimeout(poll, 900);
+}
+function toast(t) { const e = document.createElement('div'); e.className = 'toast'; e.textContent = t; $('#layer').appendChild(e); setTimeout(() => { e.style.transition = 'all .4s'; e.style.opacity = 0; setTimeout(() => e.remove(), 400); }, 2400); }
+function renderMeter() { const m = $('#meter'); if (!m) return; const x = S.meter; m.classList.toggle('on', !!x); if (x) m.innerHTML = `<span>GPU</span><div class="mb"><i style="width:${x.gpu}%"></i></div><b>${x.gpu}%</b><span>CPU</span><div class="mb"><i style="width:${x.cpu}%"></i></div><b>${x.cpu}%</b>`; }
+function applyPending() { const ta = $('#script'); if (!S.pendingScript || !ta || tab !== 'studio' || openJob) return; if (!ta.value.trim()) { ta.value = S.pendingScript; ta.dispatchEvent(new Event('input')); toast('Code from VS Code added to the script box'); } S.pendingScript = null; api('POST', '/api/code/clear'); }
+function render() { renderMeter(); if (!S.projects.find(p => p.id === cur)) cur = S.projects[0]?.id; renderSide();
+  const t = $('#tabs'); if (t) { t.style.setProperty('--n', 7); t.style.setProperty('--i', ['studio', 'library', 'styles', 'voices', 'finetune', 'effects', 'ai'].indexOf(tab)); t.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.t === tab)); const ob = t.querySelector('button.on'), ti = t.querySelector('i'); if (ob && ti && ob.offsetWidth) { ti.style.width = ob.offsetWidth + 'px'; ti.style.transform = `translateX(${ob.offsetLeft - 4}px)`; } }
+  if (tab === 'studio' && !openJob) setTimeout(applyPending, 50);
+  if (tab === 'ai' && !openJob) renderAI(); else if (tab === 'library' && !openJob) renderLibrary(); else if (tab === 'effects' && !openJob) renderEffects(); else if (tab === 'voices' && !openJob) renderVoices(); else if (tab === 'finetune' && !openJob) { if (builtFor !== 'finetune' && !ftBusy) renderFT(); } else if (tab === 'styles' && !openJob) renderStyles(); else if (openJob) renderJob(); else renderHome(); }
+function setTab(t) { tab = t; openJob = null; builtFor = null; $('#view').innerHTML = ''; render(); }
+const PRESETS = [['cream', 'Cream', '#F2F0EB', '#3B5BDB', '#2FB344', '#F26B3A'], ['mint', 'Mint', '#E3F3EA', '#0F9D74', '#3B82F6', '#F59E0B'], ['lavender', 'Lavender', '#ECE7FA', '#7C3AED', '#0EA5E9', '#F26B3A'],
+  ['peach', 'Peach', '#FBE9DF', '#F26B3A', '#3B5BDB', '#2FB344'], ['midnight', 'Midnight', '#141828', '#6EA8FF', '#34D399', '#FBBF24'], ['sand', 'Sand', '#EFE6D3', '#B45309', '#15803D', '#1D4ED8'],
+  ['rose', 'Rose', '#FCE7EE', '#E11D48', '#2563EB', '#F59E0B'], ['slate', 'Slate', '#E8ECF1', '#2563EB', '#16A34A', '#EA580C']].map(([id, name, bg, a, b, c]) => ({id, name, bg, a, b, c}));
+const STYLES = [['light', 'Light', 'Cream cards, the default'], ['dark', 'Dark neon', 'Glowing grid look'], ['midnight', 'Midnight', 'Dark surfaces'], ['mono', 'Mono', 'Black and white + accent'], ['tinted', 'Tinted', 'Soft colour wash']];
+const hx = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), mixc = (a, b, t) => '#' + hx(a).map((v, i) => Math.round(v * (1 - t) + hx(b)[i] * t).toString(16).padStart(2, '0')).join('');
+function pal(style, c) { let p = {bg: c.bg, card: '#fff', ink: '#121214', a: c.a, b: c.b};
+  const lum = (0.299 * hx(c.bg)[0] + 0.587 * hx(c.bg)[1] + 0.114 * hx(c.bg)[2]) / 255;
+  if (style === 'tinted') p.bg = mixc('#FFFFFF', c.a, .14);
+  if (style === 'mono') p = {bg: '#fff', card: '#f3f3f3', ink: '#000', a: c.a, b: '#111'};
+  if (style === 'midnight' || (style === 'light' && lum < .3)) { const bg = style === 'midnight' ? mixc('#0B0D16', c.a, .1) : c.bg; p = {bg, card: mixc(bg, '#fff', .07), ink: '#F4F5FA', a: c.a, b: c.b}; }
+  if (style === 'dark') p = {bg: '#0a0a12', card: '#15151f', ink: '#fff', a: '#ff4fd8', b: '#39ff88'};
+  return p; }
+function curStyle() { const p = S.projects.find(x => x.id === cur); return p?.style || {style: 'light', preset: 'cream'}; }
+function renderStyles() {
+  const v = $('#view'), cs = curStyle(); const pre = cs.preset === 'custom' && cs.colors ? {id: 'custom', ...cs.colors} : PRESETS.find(x => x.id === cs.preset) || PRESETS[0];
+  if (builtFor !== 'styles') { builtFor = 'styles';
+    v.innerHTML = `<div class="view"><h1>Styles <small id="pname"></small></h1><p class="sub">Pick a look and colours. Saved per project and used by the next render.</p>
+    <div class="sec" style="margin-top:0"><h2>Style</h2></div><div class="styles" id="sg"></div>
+    <div class="sec"><h2>Background mode</h2><span class="hint" id="bgh"></span></div><div class="seg" id="seg"><i></i><button data-m="default">Default</button><button data-m="random">Random</button><button data-m="manual">Manual</button></div>
+    <div class="sec"><h2 id="ctitle">Colour combination</h2></div><div class="sw8" id="pg"></div><div id="cu"></div></div>`; }
+  $('#pname').textContent = S.projects.find(p => p.id === cur)?.name || '';
+  const mode = cs.bgMode || 'default'; const seg = $('#seg'); seg.style.setProperty('--i', ['default', 'random', 'manual'].indexOf(mode));
+  seg.querySelectorAll('button').forEach(b => { b.classList.toggle('on', b.dataset.m === mode); b.onclick = () => saveStyle(cs.style, cs.preset, cs.colors, b.dataset.m); });
+  $('#bgh').textContent = {default: 'Your marked combination is used every time', random: 'A random preset per reel, never the same twice in a row', manual: 'Choose per reel in Studio'}[mode];
+  $('#ctitle').textContent = mode === 'default' ? 'Default combination' : mode === 'manual' ? 'Combination (used when you skip choosing)' : 'Combination (ignored while Random)';
+  const sg = $('#sg'); if (!sg.children.length) sg.innerHTML = STYLES.map(([id, n, d]) => `<div class="sty" data-s="${id}"><div class="ph"></div><div>${n}</div><div class="hint">${d}</div></div>`).join('');
+  sg.querySelectorAll('.sty').forEach(e => { const id = e.dataset.s, p = pal(id, pre), ph = $('.ph', e); e.classList.toggle('sel', cs.style === id);
+    ph.style.background = p.bg; ph.style.color = p.ink;
+    ph.innerHTML = `<div class="chip2" style="background:${p.card};color:${p.ink}">DAY 03</div><div class="big">EK COMMAND<br><span style="color:${p.a}">EK REEL.</span></div><div class="tgm" style="background:${p.b}"></div><div class="bars"><b style="background:${p.a}"></b><b style="background:${p.b}"></b></div>`;
+    e.onclick = () => saveStyle(id, cs.preset, cs.colors); });
+  const pg = $('#pg'); const key = JSON.stringify([cs.preset, mode]); if (pg.dataset.k !== key) { pg.dataset.k = key;
+    pg.innerHTML = PRESETS.map(p => `<div class="pre ${cs.preset === p.id ? 'sel' : ''}" data-p="${p.id}"><div class="dots" style="background:${p.bg}"><i style="background:${p.a}"></i><i style="background:${p.b}"></i><i style="background:${p.c}"></i></div>${p.name}</div>`).join('') +
+      `<div class="pre ${cs.preset === 'custom' ? 'sel' : ''}" data-p="custom"><div class="dots" style="background:conic-gradient(#f26b3a,#f5c518,#2fb344,#3b5bdb,#a855f7,#f26b3a)"></div>Custom</div>`;
+    pg.querySelectorAll('.pre').forEach(e => e.onclick = () => { const id = e.dataset.p; if (id === 'custom') saveStyle(cs.style, 'custom', cs.colors || {bg: pre.bg, a: pre.a, b: pre.b, c: pre.c}); else { const p = PRESETS.find(x => x.id === id); saveStyle(cs.style, id, {bg: p.bg, a: p.a, b: p.b, c: p.c}); } }); }
+  const cu = $('#cu'); if (cs.preset === 'custom' && !cu.firstChild) { const c = cs.colors || pre;
+    cu.innerHTML = `<div class="cust">${[['bg', 'Background'], ['a', 'Accent 1'], ['b', 'Accent 2']].map(([k, n]) => `<label>${n}<input type="color" data-k="${k}" value="${c[k]}"></label>`).join('')}</div>`;
+    cu.querySelectorAll('input').forEach(i => i.onchange = () => { const nc = {...(curStyle().colors || c), [i.dataset.k]: i.value, c: curStyle().colors?.c || c.c || c.a}; saveStyle(curStyle().style, 'custom', nc); }); }
+  if (cs.preset !== 'custom' && cu.firstChild) cu.innerHTML = '';
+}
+async function saveStyle(style, preset, colors, bgMode) { const p = S.projects.find(x => x.id === cur); bgMode = bgMode || curStyle().bgMode || 'default'; if (p) p.style = {style, preset, colors, bgMode}; builtFor = builtFor === 'styles' ? 'styles' : builtFor; renderStyles();
+  const r = await api('POST', `/api/projects/${cur}/style`, {style, preset, colors, bgMode}); if (r.style) toast('Style saved'); }
+
+/* sidebar */
+function renderSide() {
+  const el = $('#projects'); const key = JSON.stringify([S.projects, cur, S.jobs.map(j => j.project)]); if (el.dataset.k === key) return; el.dataset.k = key;
+  el.innerHTML = S.projects.map(p => `<div class="pj ${p.id === cur ? 'sel' : ''}" data-id="${p.id}"><span class="dot"></span><span class="n">${esc(p.name)}</span><span class="cnt">${S.jobs.filter(j => j.project === p.id).length}</span><button class="x" data-del="${p.id}" title="Delete">✕</button></div>`).join('');
+  el.querySelectorAll('.pj').forEach(e => e.onclick = ev => {
+    if (ev.target.dataset.del) return confirmDel(ev.target.dataset.del);
+    cur = e.dataset.id; localStorage.setItem('proj', cur); openJob = null; builtFor = null; $('#view').innerHTML = ''; render();
+  });
+}
+function confirmDel(id) {
+  const p = S.projects.find(x => x.id === id); const n = S.jobs.filter(j => j.project === id).length;
+  modal(`<h4>"${esc(p.name)}" Delete this project?</h4><p>It will be removed from the list (${n} jobs). Drafts and files stay safe on disk, nothing is erased.</p><div class="row"><button class="btn sec" data-c>Cancel</button><button class="btn red" data-ok>Delete</button></div>`, async () => {
+    const r = await api('DELETE', '/api/projects/' + id); if (!r.ok) toast(r.error); else { if (cur === id) cur = null; openJob = null; builtFor = null; toast('Project removed'); }
+  });
+}
+function modal(html, onOk) {
+  const m = document.createElement('div'); m.className = 'modal'; m.innerHTML = '<div>' + html + '</div>'; $('#layer').appendChild(m);
+  const close = () => { m.style.opacity = 0; m.style.transition = 'opacity .2s'; setTimeout(() => m.remove(), 200); };
+  m.onclick = e => { if (e.target === m || e.target.dataset.c !== undefined) close(); if (e.target.dataset.ok !== undefined) { close(); onOk(m); } };
+  const i = m.querySelector('input'); if (i) i.focus();
+}
+$('#addBtn').onclick = () => {
+  const b = $('#addBox'); if (b.firstChild) { b.innerHTML = ''; return; }
+  b.innerHTML = '<div class="add"><input placeholder="Project name" maxlength="40"><button class="btn pri sm">Add</button></div>';
+  const i = $('input', b), go = async () => { if (!i.value.trim()) return; const r = await api('POST', '/api/projects', {name: i.value}); if (r.id) { cur = r.id; localStorage.setItem('proj', cur); openJob = null; builtFor = null; b.innerHTML = ''; toast('Project created'); } else toast(r.error); };
+  i.focus(); i.onkeydown = e => { if (e.key === 'Enter') go(); }; $('button', b).onclick = go;
+};
+
+/* home */
+const EXAMPLE_CAR = JSON.stringify({kind: 'carousel', title: '3 free tools for reels', caption: 'Three free tools that make reels for you.', hashtags: ['coding', 'developer', 'tools'], slides: [
+  {type: 'cover', title: '3 FREE TOOLS\nTO MAKE\n[REELS] {FAST}', sub: 'swipe to see them'},
+  {type: 'item', n: 1, icon: '🎬', name: 'Cue', desc: 'Paste a script, get a finished reel.', image: 'shots/cue-main.png', frame: 'mac', alt: ['CapCut']},
+  {type: 'item', n: 2, icon: '🎙️', name: 'Chatterbox', desc: 'Clone your voice locally.', image: 'shots/cue-voices.png', frame: 'phone', alt: ['ElevenLabs']}]}, null, 1);
+const EXAMPLE = `आज की रील एक लाइन में
+ये एक टेस्ट रील है जो सीधे क्यू ऐप से बनी है
+बस स्क्रिप्ट पेस्ट करो और बटन दबाओ
+कल फिर मिलते हैं एक नई रील के साथ`;
+function renderHome() {
+  const v = $('#view');
+  if (builtFor !== 'home') {
+    builtFor = 'home';
+    v.innerHTML = `<div class="view"><h1>Cue <small id="pname"></small></h1><p class="sub">Paste a script. Everything else runs by itself in the background.</p>
+    <div class="toggles" id="tgs"></div>
+    <div class="idea"><input id="idea" maxlength="300" placeholder="Idea: type a topic, the local model writes a Hinglish script in our format…"><button class="btn sec" id="ib">${ic('spark')}Write script</button></div>
+    <div class="card"><textarea id="script" spellcheck="false" placeholder='Paste script JSON (reel-machine format) or just write lines, one line = one scene. Drop images here to add {img:name.png} to a line.'></textarea>
+    <div class="row" style="margin-top:12px;gap:10px"><span class="hint">Comment CTA keyword:</span><input id="kw" class="kwi" maxlength="20" placeholder="LINK"></div><div class="hs" id="hs"></div><div id="mp" class="row" style="margin-top:12px;gap:8px;flex-wrap:wrap"></div><div class="actions"><button class="btn sec" id="ex">Example</button><button class="btn ghost" id="exc">Carousel example</button><span class="hint" id="msg"></span><button class="btn pri" id="make">${ic('play')}Make Reel</button></div></div>
+    <div class="sec"><h2>Recent</h2><a class="seeall" id="sa">See all in Library →</a></div><div id="jobs"></div></div>`;
+    $('#make').onclick = make;
+    let ht; const hook = async () => { const t = $('#script').value.trim(); const hs = $('#hs'); if (!t) { hs.innerHTML = ''; return; } const r = await api('POST', '/api/ai/hook', {script: t}); hs.innerHTML = `<span class="sc ${r.score >= 80 ? 'good' : 'warn'}">Hook score ${r.score}/100</span>${r.ig ? `<span class="hint">· IG scorer ${r.ig.score} ${r.ig.label}</span>` : ''}<span class="hint">${r.score >= 80 ? 'Strong hook.' : 'Below 80: renders anyway, tips below.'}</span>${r.tips?.length ? '<ul>' + r.tips.map(x => `<li>${esc(x)}</li>`).join('') + '</ul>' : ''}`; };
+    $('#script').addEventListener('input', () => { clearTimeout(ht); ht = setTimeout(hook, 600); });
+    $('#ib').onclick = async () => { const idea = $('#idea').value.trim(); if (!idea) return toast('Type an idea first'); const b = $('#ib'); b.classList.add('loading'); const r = await api('POST', '/api/ai/script', {idea}); b.classList.remove('loading');
+      if (r.script) { $('#script').value = r.script; toast('Script written'); hook(); } else toast(r.error || 'Failed'); };
+    const ta = $('#script'); ta.ondragover = e => { e.preventDefault(); ta.style.borderColor = 'var(--blue)'; }; ta.ondragleave = () => ta.style.borderColor = '';
+    ta.ondrop = async e => { e.preventDefault(); ta.style.borderColor = '';
+      for (const f of e.dataTransfer.files) { if (!/^image\//.test(f.type)) continue; const r = await fetch('/api/upload?name=' + encodeURIComponent(f.name), {method: 'POST', headers: {Authorization: 'Bearer ' + TOKEN}, body: await f.arrayBuffer()}).then(x => x.json());
+        if (r.name) { const tag = `{img:${r.name}}`; const p = ta.selectionStart; ta.value = ta.value.slice(0, p) + (p && ta.value[p - 1] !== '\n' ? '\n' : '') + tag + ' ' + ta.value.slice(p); toast('Image added: ' + r.name); } else toast(r.error || 'Upload failed'); } }; $('#ex').onclick = () => { $('#script').value = EXAMPLE; }; $('#exc').onclick = () => { $('#script').value = EXAMPLE_CAR; };
+  }
+  $('#pname').textContent = S.projects.find(p => p.id === cur)?.name || '';
+  const mp = $('#mp'), manual = (curStyle().bgMode === 'manual' && curStyle().style !== 'dark');
+  if (!manual) { mp.innerHTML = ''; mp.dataset.k = ''; manualPick = null; } else if (mp.dataset.k !== 'm') { mp.dataset.k = 'm'; manualPick = manualPick || curStyle().preset;
+    mp.innerHTML = '<span class="hint">Colours for this reel:</span>' + PRESETS.map(p => `<div class="pre" style="width:auto" data-p="${p.id}"><div class="dots" style="background:${p.bg};height:34px;width:64px;padding-bottom:6px;margin:0"><i style="background:${p.a};width:10px;height:10px"></i><i style="background:${p.b};width:10px;height:10px"></i></div></div>`).join('');
+    mp.querySelectorAll('.pre').forEach(e => e.onclick = () => { manualPick = e.dataset.p; mp.querySelectorAll('.pre').forEach(x => x.classList.toggle('sel', x === e)); }); mp.querySelectorAll('.pre').forEach(x => x.classList.toggle('sel', x.dataset.p === manualPick)); }
+  const kw = $('#kw'); if (kw && document.activeElement !== kw) kw.value = S.settings.ctaKeyword || 'LINK'; if (kw && !kw.dataset.b) { kw.dataset.b = 1; kw.onchange = () => api('POST', '/api/settings', {ctaKeyword: kw.value}); }
+  const T = [['autoApprove', 'Auto-approve'], ['voiceCheck', 'Voice check'], ['music', 'Music'], ['ctaOn', 'Comment CTA'], ['login', 'Start at login']];
+  const tg = $('#tgs'); if (!tg.children.length) tg.innerHTML = T.map(([k, n]) => `<div class="tg" data-k="${k}"><div class="sw"></div>${n}<span class="v"></span></div>`).join('');
+  tg.querySelectorAll('.tg').forEach(e => { const on = !!S.settings[e.dataset.k]; e.classList.toggle('on', on); $('.v', e).textContent = on ? 'on' : 'off'; e.onclick = () => api('POST', '/api/settings', {[e.dataset.k]: !S.settings[e.dataset.k]}).then(r => { S.settings = r; render(); }); });
+  const sa = $('#sa'); if (sa && !sa.dataset.b) { sa.dataset.b = 1; sa.onclick = () => setTab('library'); }
+  jobList($('#jobs'), S.jobs.filter(j => j.project === cur).slice(0, 5), 'No scripts yet. Paste one above and press Make Reel ✨');
+}
+const thumbUrl = j => j.kind === 'carousel' ? `/api/jobs/${j.id}/slide/slide-01.png?t=${TOKEN}` : `/api/jobs/${j.id}/file/cover.jpg?t=${TOKEN}&v=${j.finishedAt}`;
+function jobList(box, jobs, emptyText) {
+  const ids = jobs.map(j => j.id).join();
+  if (box.dataset.ids !== ids) { box.dataset.ids = ids; box.innerHTML = jobs.length ? jobs.map(j => `<div class="card job" data-id="${j.id}"><div class="th"></div><div class="t"><b></b><i></i><div class="bar"><div></div></div></div><span class="chip"></span><div class="row ctl"></div></div>`).join('') : `<div class="empty">${emptyText}</div>`;
+    box.querySelectorAll('.job').forEach(e => e.onclick = ev => { if (ev.target.closest('button')) return; openJob = e.dataset.id; builtFor = null; openSteps = new Set(); render(); }); }
+  jobs.forEach(j => { const e = box.querySelector(`[data-id="${j.id}"]`); if (!e) return;
+    $('b', e).textContent = (j.kind === 'carousel' || !j.day ? '' : `Day ${j.day} · `) + j.title; $('i', e).textContent = (j.kind === 'carousel' ? 'Carousel · ' : 'Reel · ') + statusLine(j);
+    $('.bar', e).style.display = ['running', 'paused', 'queued', 'retrying'].includes(j.status) ? '' : 'none'; $('.bar>div', e).style.width = j.progress + '%'; const c = $('.chip', e); c.className = 'chip ' + (j.missing ? 'attention' : j.status); c.textContent = label(j);
+    const th = $('.th', e); const dur = j.duration ? Math.floor(j.duration / 60) + ':' + String(Math.round(j.duration % 60)).padStart(2, '0') : '';
+    const tk = j.status === 'done' ? (j.missing ? 'm' : 'd') : '';
+    if (th.dataset.u !== tk) { th.dataset.u = tk; th.innerHTML = tk === 'd' ? `<img src="${thumbUrl(j)}" onerror="this.remove()"><span class="pl"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span><span class="du">${j.kind === 'carousel' ? (j.slides || '') + ' slides' : dur}</span>` : tk === 'm' ? '<span class="nr">Not rendered</span>' : ''; }
+    if (!e.dataset.hv) { e.dataset.hv = 1; e.onmouseenter = () => { if (j.kind === 'carousel' || th.dataset.u !== 'd') return; const cur = S.jobs.find(x => x.id === j.id) || j; const v = document.createElement('video'); v.muted = true; v.loop = true; v.playsInline = true; v.preload = 'auto'; v.src = `/api/jobs/${cur.id}/file/reel.mp4?t=${TOKEN}&v=${cur.finishedAt}`; th.appendChild(v); v.play().catch(() => {}); };
+      e.onmouseleave = () => { const v = $('video', th); if (v) { v.pause(); v.remove(); } }; }
+    ctls($('.ctl', e), j); });
+}
+let libQ = '', libS = 'all', libT = 'all';
+const statusOf = j => j.status === 'done' ? (j.missing ? 'attention' : j.approved ? 'approved' : 'done') : j.status === 'running' ? 'making' : j.status === 'attention' ? 'attention' : j.status;
+function renderLibrary() {
+  const v = $('#view'); if (builtFor !== 'library') { builtFor = 'library';
+    v.innerHTML = `<div class="view"><h1>Library</h1><p class="sub">Every reel and carousel, across all projects.</p>
+    <div class="row" style="gap:14px;flex-wrap:wrap;margin-bottom:14px"><input id="lq" class="lsearch" placeholder="Search by title…"><div class="seg" id="ls" style="--n:6"></div><div class="seg" id="lt" style="--n:3"></div></div><div id="lj"></div></div>`;
+    const mk = (id, opts, get, set) => { const el = $(id); el.innerHTML = '<i></i>' + opts.map(([k, n]) => `<button data-k="${k}">${n}</button>`).join(''); el.style.setProperty('--n', opts.length);
+      el.querySelectorAll('button').forEach(b => b.onclick = () => { set(b.dataset.k); sync(); renderLibrary(); }); const sync = () => { el.style.setProperty('--i', opts.findIndex(o => o[0] === get())); el.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.k === get())); }; sync(); };
+    mk('#ls', [['all', 'All'], ['queued', 'Queued'], ['making', 'Making'], ['done', 'Done'], ['attention', 'Needs attention'], ['approved', 'Approved']], () => libS, x => libS = x);
+    mk('#lt', [['all', 'All'], ['reel', 'Reels'], ['carousel', 'Carousels']], () => libT, x => libT = x);
+    $('#lq').oninput = e => { libQ = e.target.value.toLowerCase(); renderLibrary(); }; }
+  const jobs = S.jobs.filter(j => (libS === 'all' || statusOf(j) === libS) && (libT === 'all' || j.kind === libT) && (!libQ || j.title.toLowerCase().includes(libQ)));
+  const box = $('#lj'); box.dataset.ids !== undefined && box.dataset.f !== [libS, libT, libQ].join() && (box.dataset.ids = '#'); box.dataset.f = [libS, libT, libQ].join();
+  jobList(box, jobs, 'Nothing matches. Try another filter.');
+}
+const label = j => ({queued: 'Queued', running: j.progress + '%', paused: 'Paused', retrying: 'Retrying', done: j.missing ? 'Not rendered' : j.stage === 'posted' ? 'Posted' : j.approved ? 'Approved' : j.stage === 'test' ? 'Test' : 'Done', attention: 'Needs attention', stopped: 'Stopped'}[j.status] || j.status);
+function statusLine(j) { if (j.status === 'running') { const s = Object.entries(j.steps).find(([, x]) => x.status === 'running'); return s ? `${STEP[s[0]][0]} · ${s[1].detail || '…'}` : 'starting…'; }
+  if (j.status === 'retrying') return `attempt ${j.attempts}/3 failed, retrying shortly`; if (j.status === 'attention') return j.error?.slice(0, 90) || 'needs a look'; return new Date(j.createdAt).toLocaleString([], {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'}); }
+function ctls(el, j) {
+  const set = j.missing ? ['retry'] : {running: ['pause', 'stop'], paused: ['resume', 'stop'], queued: ['pause', 'stop'], retrying: ['stop'], attention: ['retry'], stopped: ['retry'], done: []}[j.status] || [];
+  const k = set.join(); if (el.dataset.k === k) return; el.dataset.k = k;
+  const N = {pause: ic('pause'), resume: ic('play'), stop: ic('stop'), retry: ic('retry') + (j.missing ? 'Render again' : 'Retry')};
+  el.innerHTML = set.map(a => `<button class="btn sec sm" data-a="${a}" title="${a}">${N[a]}</button>`).join('');
+  el.querySelectorAll('button').forEach(b => b.onclick = ev => { ev.stopPropagation(); api('POST', `/api/jobs/${j.id}/${b.dataset.a}`); });
+}
+async function make() {
+  const t = $('#script').value.trim(); if (!t) return $('#msg').textContent = 'Paste a script first';
+  const b = $('#make'); b.classList.add('loading'); const r = await api('POST', '/api/jobs', {project: cur, script: t, preset: manualPick}); b.classList.remove('loading');
+  if (r.id) { $('#script').value = ''; $('#msg').textContent = ''; toast('Added to queue ✓'); } else $('#msg').textContent = '⚠ ' + (r.error || 'error');
+}
+
+/* ai models */
+let aiBuilt = false, aiDD = {};
+async function renderAI() {
+  const v = $('#view'); if (builtFor !== 'ai') { builtFor = 'ai'; aiBuilt = false; v.innerHTML = `<div class="view"><h1>AI Models</h1><p class="sub">Pick which model does each AI task. Local (Ollama on the Mac GPU) is the free default. Cloud keys stay in a local file on this Mac and are never shown again.</p><div id="ao"></div><div class="sec"><h2>Tasks</h2></div><div id="at"></div><div class="sec"><h2>Cloud providers (optional)</h2></div><div id="ap"></div></div>`; }
+  if (aiBuilt) return; aiBuilt = true; const d = await fetch('/api/ai', {headers: H}).then(r => r.json()); if (!$('#ao')) return;
+  const o = d.ollama;
+  $('#ao').innerHTML = `<div class="card vc"><div class="t"><b>Local · Ollama</b><small>${o.installed ? (o.running ? 'Running (Metal GPU). ' : 'Installed, not running. ') : 'Not installed. '}${o.models.length ? 'Models: ' + o.models.map(m => `${esc(m.name)} (${(m.size / 1e9).toFixed(1)} GB)`).join(', ') : 'No models yet. Suggested: qwen2.5:7b-instruct (~4.7 GB).'}</small></div>
+    ${o.installed && !o.running ? '<button class="btn pri sm" id="os">Start server</button>' : ''}<button class="btn sec sm" id="oc">${ic('copy')}Copy pull command</button></div>`;
+  if ($('#os')) $('#os').onclick = async () => { await api('POST', '/api/ai/ollama/start'); toast('Starting Ollama…'); aiBuilt = false; setTimeout(renderAI, 2500); };
+  $('#oc').onclick = () => navigator.clipboard.writeText('ollama pull qwen2.5:7b-instruct').then(() => toast('Command copied ✓'));
+  const items = d.providers.map(p => ({v: p.id, name: p.name, tags: [p.cost, p.id === 'ollama' ? 'GPU' : (p.keySet ? 'Key saved' : 'No key')], icon: p.id === 'ollama' ? 'chip' : 'spark'}));
+  $('#at').innerHTML = d.taskNames.map(([id, n]) => `<div class="card ai-r"><div class="t"><b>${esc(n)}</b></div><div data-dd="${id}"></div><input class="m" data-m="${id}" value="${esc(d.tasks[id].model)}"></div>`).join('');
+  d.taskNames.forEach(([id]) => { const save = () => api('POST', '/api/ai/task', {task: id, provider: aiDD[id].value, model: $(`[data-m="${id}"]`).value}).then(() => toast('Saved'));
+    aiDD[id] = dropdown($(`[data-dd="${id}"]`), {items, value: d.tasks[id].provider, onChange: pv => { $(`[data-m="${id}"]`).value = d.providers.find(x => x.id === pv).model; save(); }}); $(`[data-m="${id}"]`).onchange = save; });
+  $('#ap').innerHTML = d.providers.filter(p => p.id !== 'ollama').map(p => `<div class="card vc"><div class="t"><b>${esc(p.name)}</b><small>${esc(p.note)} · ${esc(p.cost)}</small></div><input class="kwi" style="width:230px;text-transform:none" type="password" data-k="${p.id}" placeholder="${p.keySet ? 'Key saved (paste to replace)' : 'Paste your API key'}"><button class="btn sec sm" data-s="${p.id}">Save</button></div>`).join('');
+  $('#ap').querySelectorAll('[data-s]').forEach(b => b.onclick = async () => { const i = $(`[data-k="${b.dataset.s}"]`); const r = await api('POST', '/api/ai/key', {provider: b.dataset.s, key: i.value}); i.value = ''; i.placeholder = r.keySet ? 'Key saved (paste to replace)' : 'Paste your API key'; toast(r.keySet ? 'Key saved locally' : 'Key removed'); });
+}
+
+/* effects */
+const FXP = {
+ 'grid-highlight': '<div style="display:grid;grid-template-columns:repeat(4,22px);gap:8px">' + Array.from({length: 8}, (_, i) => `<i style="width:22px;height:42px;border-radius:7px;background:#fff;box-shadow:var(--sh);animation:fxg 4s ${i * .5}s infinite"></i>`).join('') + '</div>',
+ 'view-counter': '<div style="background:#fff;border-radius:14px;padding:10px 16px;box-shadow:var(--sh);font:900 26px Inter;display:flex;gap:8px;align-items:center"><span style="color:var(--blue)">◉</span><span class="cnt"></span></div>',
+ 'word-highlight': '<div style="font:900 26px Inter;letter-spacing:-.04em">its <span style="position:relative;padding:0 8px;color:#fff"><i style="position:absolute;inset:3px 0 -1px;border-radius:9px;background:var(--blue);transform-origin:left;animation:fxw 2.6s infinite;z-index:0"></i><span style="position:relative">battery.</span></span></div>',
+ 'glow-particles': Array.from({length: 7}, (_, i) => `<i style="position:absolute;left:${10 + i * 13}%;bottom:-10px;width:${10 + i % 3 * 6}px;height:${10 + i % 3 * 6}px;border-radius:50%;background:${['#3b82f6', '#22c55e', '#f26b3a'][i % 3]};opacity:.5;filter:blur(2px);animation:fxf ${2.4 + i * .3}s ${i * .3}s infinite linear"></i>`).join('') + '<b style="font:900 28px Inter;position:relative">GLOW</b>',
+ 'radial-wheel': '<svg viewBox="-60 -60 120 120" style="width:130px;height:130px"><g style="transform-origin:center;animation:fxr 6s infinite linear">' + [0, 1, 2, 3, 4].map(i => `<line x1="0" y1="0" x2="${Math.cos(i * 1.2566 - 1.57) * 48}" y2="${Math.sin(i * 1.2566 - 1.57) * 48}" stroke="#d9d2c0" stroke-width="2"/><circle cx="${Math.cos(i * 1.2566 - 1.57) * 48}" cy="${Math.sin(i * 1.2566 - 1.57) * 48}" r="5" fill="#3b82f6"/>`).join('') + '</g><polygon points="0,-16 11,-11 16,0 11,11 0,16 -11,11 -16,0 -11,-11" fill="#fff" stroke="#3b82f6" stroke-width="2"/></svg>',
+ 'black-interrupt': '<div style="width:100%;height:100%;background:#000;color:#fff;display:flex;align-items:center;justify-content:center;font:800 15px Inter;text-align:center;padding:14px;animation:fxk 4s infinite">But there is one more thing</div>',
+ 'screen-flow': '<div style="position:relative;width:150px;height:92px;border-radius:12px;background:#fff;box-shadow:var(--sh);overflow:hidden"><i style="position:absolute;left:14px;top:12px;width:44px;height:14px;border-radius:5px;background:var(--blue)"></i><i style="position:absolute;left:14px;top:36px;right:14px;height:40px;border-radius:7px;background:#ece8dc"></i><i style="position:absolute;left:46px;top:14px;width:14px;height:18px;background:#1c1b22;clip-path:polygon(0 0,0 100%,35% 75%,60% 100%,75% 90%,50% 65%,100% 65%);animation:fxr 3s infinite linear"></i></div>',
+ 'screenshot-summary': '<div style="position:relative;width:110px;padding:14px 16px;font:800 12px Inter;line-height:1.7"><i style="position:absolute;inset:0;border:3px solid #1c1b22;border-radius:6px;animation:fxfl 3s infinite"></i>1 Hook<br>2 Promise<br>3 Value</div>',
+ 'code-typing': '<div style="width:150px;background:#fff;border-radius:10px;box-shadow:var(--sh);padding:10px 12px;font:600 10px JetBrains Mono,monospace;line-height:1.7;text-align:left"><span style="color:#af00db">const</span> cue = <span style="color:#a31515">"type"</span>;<br><span style="color:#af00db">function</span> <span style="color:#795e26">go</span>() {<br>&nbsp;&nbsp;<span style="color:#af00db">return</span> <span style="color:#098658">1</span><i style="display:inline-block;width:2px;height:11px;background:#1c1b22;vertical-align:middle;animation:fxk2 1s steps(1) infinite"></i></div>',
+ 'toggle-morph': '<div style="""display:flex;flex-direction:column;gap:12px;align-items:center"><div style="position:relative;display:flex;background:#e8e2d2;border-radius:99px;padding:4px"><i style="position:absolute;top:4px;bottom:4px;left:4px;width:50px;background:#fff;border-radius:99px;box-shadow:var(--sh);animation:fxs 3s infinite var(--spring)"></i><span style="width:50px;text-align:center;font:700 11px Inter;position:relative">A</span><span style="width:50px;text-align:center;font:700 11px Inter;position:relative">B</span><span style="width:50px;text-align:center;font:700 11px Inter;position:relative">C</span></div><div class="tgm" style="width:46px;height:26px;border-radius:99px;background:#22c55e;position:relative"><i style="position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;animation:tgk 3s infinite"></i></div></div>',
+ 'image-zoom-pan': '<div style="width:120px;height:80px;border-radius:10px;background:#fff;box-shadow:var(--sh);overflow:hidden"><div style="width:100%;height:100%;background:linear-gradient(135deg,#dbeafe,#dcfce7);animation:fxz 4s infinite ease-in-out"></div></div>',
+ 'highlight-circle-arrow': '<div style="position:relative;width:120px;height:80px;border-radius:10px;background:#fff;box-shadow:var(--sh)"><svg viewBox="0 0 100 60" style="position:absolute;inset:0;width:100%;height:100%"><ellipse cx="50" cy="30" rx="26" ry="14" fill="none" stroke="#f26b3a" stroke-width="3" pathLength="1" stroke-dasharray="1" style="animation:fxc 2.6s infinite"/></svg></div>',
+};
+let fxBuilt = false;
+async function renderEffects() {
+  const v = $('#view'); if (builtFor !== 'effects') { builtFor = 'effects'; fxBuilt = false;
+    v.innerHTML = `<div class="view"><h1>Effects</h1><p class="sub">Reusable building blocks. Use one in a script with {"type":"effect","screen":{"effect":"name"}}. New ones are added in src/effects.jsx + src/effects.json.</p><div class="fx" id="fxl"></div><div class="sec"><h2 id="rh">Remocn library</h2><input class="lsearch" id="rq" placeholder="Search remocn animations…"><span class="hint" id="rpv"></span></div><p class="hint" style="margin:-4px 0 12px">MIT licence, from github.com/Remocn/remocn. Add one, then use it as {"type":"effect","screen":{"effect":"remocn:NAME","props":{…}}}.</p><div id="rl"></div></div>`;
+    $('#rq').oninput = e => { clearTimeout(window.rqt); window.rqt = setTimeout(() => loadRemocn(e.target.value), 250); }; loadRemocn(''); }
+  if (fxBuilt) return; fxBuilt = true; const list = await fetch('/api/effects', {headers: H}).then(r => r.json()); const box = $('#fxl'); if (!box) return;
+  box.innerHTML = list.map(e => `<div class="card fxc" data-id="${e.id}"><div class="fxp">${FXP[e.id] || ''}</div><div><b>${esc(e.name)}</b><div class="hint" style="margin-top:3px">${esc(e.desc)}</div><div class="hint" style="margin-top:3px">idea: ${esc(e.from || '')} · <code>${esc(e.id)}</code></div></div>
+    <div class="row" style="justify-content:space-between"><div class="tg ${e.enabled ? 'on' : ''}" data-t="1"><div class="sw"></div>Enabled</div><button class="btn sec sm" data-snip="1">${ic('copy')}Snippet</button></div></div>`).join('');
+  box.querySelectorAll('.card').forEach(c => { const e = list.find(x => x.id === c.dataset.id); const cn = $('.cnt', c); if (cn) { let n = 0; setInterval(() => { n = (n + 37) % 1200; cn.textContent = n < 1000 ? n : (n / 1000).toFixed(1) + 'K'; }, 60); }
+    $('[data-t]', c).onclick = ev => { const t = ev.currentTarget; t.classList.toggle('on'); api('POST', '/api/effects/' + e.id, {enabled: t.classList.contains('on')}); };
+    $('[data-snip]', c).onclick = () => navigator.clipboard.writeText(JSON.stringify(e.example, null, 1)).then(() => toast('Snippet copied ✓')); });
+}
+
+async function loadRemocn(q) {
+  const d = await fetch('/api/remocn?q=' + encodeURIComponent(q), {headers: H}).then(r => r.json()); const box = $('#rl'); if (!box) return; $('#rh').textContent = `Remocn library (${d.total})`;
+  fetch('/api/remocn/previews/status', {headers: H}).then(r => r.json()).then(s => { const e = $('#rpv'); if (e) e.textContent = `${s.done} of ${s.total} previews ready${s.paused ? ' (paused)' : ''}`; }).catch(() => {});
+  box.innerHTML = d.rows.map(r => `<div class="card vc" data-id="${r.id}">${r.preview ? `<img src="/api/remocn/preview/${r.id}.png?t=${TOKEN}" loading="lazy" style="width:42px;height:75px;object-fit:cover;border-radius:8px;flex:none" alt="">` : ''}<div class="t"><b>${esc(r.title)}${r.verticalReady ? ' <small style="background:#dcfce7;color:#166534;border-radius:99px;padding:2px 8px;font-weight:600">Vertical ready</small>' : ''}</b><small>${esc(r.desc)}</small>${r.added ? `<div class="seg" data-fit="${r.id}" style="--n:3;--i:${['contain', 'cover', 'card'].indexOf(r.fit)};margin-top:6px;transform:scale(.85);transform-origin:left"><i></i>${['contain', 'cover', 'card'].map(m => `<button data-fm="${m}" class="${m === r.fit ? 'on' : ''}">${m}</button>`).join('')}</div>` : ''}${r.canAdd ? '' : `<small style="color:#b45309">Needs packages not installed here: ${esc(r.missing.join(', '))}</small>`}</div><code class="hint">remocn:${esc(r.id)}</code>${r.added ? `<button class="btn sec sm" data-cp="${r.id}">${ic('copy')}Snippet</button>` : `<button class="btn pri sm" data-add="${r.id}" ${r.canAdd ? '' : 'disabled'}>${ic('plus')}Add</button>`}</div>`).join('') || '<div class="empty">No match</div>';
+  box.querySelectorAll('img[src^="/api/remocn/preview/"]').forEach(im => { let v = null; const stop = () => { if (v) { v.remove(); v = null; } };
+    im.onmouseenter = () => { stop(); const id = im.closest('[data-id]').dataset.id, r = im.getBoundingClientRect(); v = document.createElement('video'); v.muted = true; v.loop = true; v.autoplay = true; v.playsInline = true; v.src = `/api/remocn/preview/${id}.mp4?t=${TOKEN}`; v.style.cssText = `position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;object-fit:cover;border-radius:8px;pointer-events:none;z-index:50`; const mine = v; v.onerror = () => { if (v === mine) stop(); }; document.body.appendChild(v); v.play().catch(() => {}); };
+    im.onmouseleave = stop; });
+  box.querySelectorAll('[data-fit] button').forEach(b => b.onclick = async () => { const sg = b.parentElement; await api('POST', '/api/remocn/fit', {name: sg.dataset.fit, mode: b.dataset.fm}); sg.style.setProperty('--i', ['contain', 'cover', 'card'].indexOf(b.dataset.fm)); sg.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); toast('Fit: ' + b.dataset.fm); });
+  box.querySelectorAll('[data-add]').forEach(b => b.onclick = async () => { b.classList.add('loading'); const r = await api('POST', '/api/remocn/add', {name: b.dataset.add}); toast(r.ok ? 'Added ' + b.dataset.add : (r.out || 'Failed')); loadRemocn($('#rq').value); });
+  box.querySelectorAll('[data-cp]').forEach(b => b.onclick = () => navigator.clipboard.writeText(JSON.stringify({type: 'effect', hold: 3, screen: {effect: 'remocn:' + b.dataset.cp, props: {}}, voice: ''}, null, 1)).then(() => toast('Snippet copied ✓')));
+}
+
+/* fine-tune: my recordings -> clips (quality + waveform) -> reference + settings -> real F5-Hindi training (live loss, samples, spectrogram) */
+let ft = null, ftSel = null, ftPoll = 0, ftBusy = false, ftSteps = 500, ftModel = 'base', ftSpecFor = null;
+const FT_CSS = `.ft .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px}.ft .stat{background:#fff;border-radius:16px;box-shadow:var(--sh);padding:12px 14px}.ft .stat b{display:block;font-size:22px;font-weight:800;letter-spacing:-.02em}.ft .stat small{color:var(--mute);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.06em}
+.ft .fsteps{display:flex;gap:6px;margin-bottom:16px}.ft .fsteps div{flex:1;padding:8px 10px;border-radius:12px;background:#efe9dc;color:var(--mute);font:600 12px Inter,system-ui;display:flex;gap:6px;align-items:center}.ft .fsteps div i{font-style:normal;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;background:#ddd5c4;color:#fff;font-size:10px}.ft .fsteps .ok{background:#e7f8ee;color:#166534}.ft .fsteps .ok i{background:var(--green)}.ft .fsteps .cur{background:#e8f0ff;color:#1d4ed8}.ft .fsteps .cur i{background:var(--blue)}
+.ft .card{margin-bottom:14px}.ft .hd{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}.ft .hd b{font-size:15px}.ft .note{font-size:12.5px;color:var(--mute);line-height:1.5}
+.ft .wave{position:relative;margin:10px 0 4px}.ft .wave canvas{width:100%;height:64px;display:block;cursor:pointer}.ft .wave .lb{font:600 11.5px Inter,system-ui;color:var(--mute);display:flex;justify-content:space-between;margin-bottom:3px}
+.ft .pipe{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.ft .pipe span{padding:6px 12px;border-radius:99px;background:#f1ece1;color:var(--mute);font:600 12px Inter,system-ui;transition:all .3s}.ft .pipe .on{background:var(--blue);color:#fff;box-shadow:0 4px 14px rgba(59,130,246,.35);animation:ftp 1.2s infinite}.ft .pipe .ok{background:#dcfce7;color:#166534}
+@keyframes ftp{50%{box-shadow:0 4px 22px rgba(59,130,246,.6)}}
+.ft .chips{display:flex;gap:6px;flex-wrap:wrap}.ft .chips span{padding:4px 9px;border-radius:8px;font:600 11.5px ui-monospace,monospace;animation:ftin .4s var(--spring)}@keyframes ftin{from{transform:scale(.6);opacity:0}}
+.ft #fc{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:10px;margin-top:10px}.ft .clip{display:grid;grid-template-columns:40px 1fr;gap:10px;padding:10px;border:1px solid var(--line);border-radius:14px;background:#fffdf8;transition:all .25s}.ft .clip.sel{border-color:#93b8fb;background:#f3f7ff;box-shadow:0 0 0 3px rgba(59,130,246,.12)}.ft .clip textarea{height:38px!important;font-size:12.5px}.ft .clip .btn.sm{padding:4px 10px;font-size:11.5px}.ft .ring{width:40px!important;height:40px!important}.ft .clip.skip{opacity:.45}
+.ft .ring{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font:800 13px Inter,system-ui;position:relative}.ft .ring::after{content:"";position:absolute;inset:4px;border-radius:50%;background:#fff}.ft .ring b{position:relative;z-index:1}
+.ft .meta{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:11.5px;color:var(--mute);margin:4px 0}.ft .badge{background:#fef3c7;color:#92400e;border-radius:99px;padding:2px 8px;font-weight:700}.ft .badge.g{background:#dcfce7;color:#166534}
+.ft .fmeter{position:relative;height:12px;background:#efe9dc;border-radius:99px;margin:22px 0 6px}.ft .fmeter div{height:100%;border-radius:99px;background:linear-gradient(90deg,#f59e0b,#22c55e);transition:width .6s var(--ease)}.ft .fmeter span{position:absolute;top:-18px;white-space:nowrap;font:600 10.5px Inter,system-ui;color:var(--mute);transform:translateX(-50%)}.ft .fmeter span::after{content:"";position:absolute;left:50%;top:16px;width:2px;height:16px;background:#fff}
+.ft .bar{height:8px;background:#efe9dc;border-radius:99px;overflow:hidden}.ft .bar div{height:100%;background:linear-gradient(90deg,#3b82f6,#8b5cf6);transition:width .5s var(--ease)}
+.ft canvas.chart{width:100%;height:170px;display:block;background:#fbf9f4;border-radius:14px}.ft canvas.spec{width:100%;height:120px;display:block;border-radius:14px;background:#0b0b14}
+.ft .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.ft .kv{display:flex;gap:16px;flex-wrap:wrap;font-size:12.5px;margin:8px 0}.ft .kv b{font-size:15px;display:block}
+.ft label.s{display:flex;flex-direction:column;gap:4px;font:600 11.5px Inter,system-ui;color:var(--mute)}.ft label.s input[type=range]{width:140px;accent-color:#3b82f6}`;
+const ftCol = s => s >= 85 ? '#22c55e' : s >= 70 ? '#f59e0b' : '#ef4444';
+const ftMin = s => (s / 60).toFixed(1);
+async function ftLoad() { ftBusy = true; try { ft = await api('GET', '/api/ft'); } finally { ftBusy = false; } return ft; }
+async function renderFT() {
+  const v = $('#view'); const d = await ftLoad(); if (tab !== 'finetune' || openJob) return;
+  if (!ftSel || !d.clips.find(c => c.name === ftSel)) ftSel = d.active?.clip || [...d.clips].sort((a, b) => b.score - a.score)[0]?.name || null;
+  if (builtFor !== 'finetune') { builtFor = 'finetune'; if (!$('#ftcss')) { const st = document.createElement('style'); st.id = 'ftcss'; st.textContent = FT_CSS; document.head.appendChild(st); }
+    if (d.active?.model) ftModel = d.active.model;
+    v.innerHTML = `<div class="view ft"><h1>Voice Fine-tune</h1><p class="sub">Apni recordings se apni cloned voice ko sach me train karo. Sab kuch is Mac par, F5-Hindi model ke saath.</p>
+    <div class="stats" id="fst"></div><div class="fsteps" id="fsteps"></div>
+    <div class="card"><div class="hd"><b>1 · Dataset</b><div class="row" style="gap:8px"><button class="btn sec sm" id="fo">Open folder</button><button class="btn pri sm" id="fp">Prepare clips</button></div></div>
+      <p class="note">Recordings <code>my-voice-for training</code> folder me daalo. Prepare har recording ko saaf karta hai (noise kam, level barabar), pauses par 3-11 sec ke clips me kaatta hai, har clip ka quality score nikalta hai aur Whisper se Hindi transcript likhta hai. Waveform par rangeen hisse = clips (hara = badhiya, peela = theek, laal = kamzor). Kisi hisse par click karke suno.</p>
+      <div id="frecs" class="grid2" style="margin-top:12px"></div><div id="fprep"></div><div id="fwaves"></div></div>
+    <div class="card"><div class="hd"><b>2 · Clips aur transcript</b><span class="note" id="fcn"></span></div><p class="note">Sabse ooncha score wala clip reference ke liye best hai. Transcript bilkul wahi likho jo bola gaya (Devanagari). Kharab clip ko <b>Skip</b> karo, wo training me nahi jayega.</p><div id="fc"></div></div>
+    <div class="card"><div class="hd"><b>3 · Tune karo aur suno</b><div class="seg" id="fmod" style="--n:2"><i></i><button data-k="base">Base F5-Hindi</button><button data-k="trained">My trained model</button></div></div>
+      <textarea id="ftt" style="height:56px;margin-top:6px" spellcheck="false">नमस्ते दोस्तों, आज मैं आपको एक बहुत काम की चीज़ दिखाने वाला हूँ।</textarea>
+      <div class="row" style="gap:18px;flex-wrap:wrap;margin-top:12px"><label class="s">Speed <b id="fspv"></b><input type="range" id="fsp" min="0.7" max="1.1" step="0.05"></label><label class="s">Tempo <b id="ftpv"></b><input type="range" id="ftp" min="0.9" max="1.15" step="0.01"></label><label class="s">Seed<input type="number" id="fsd" value="0" min="0" max="9999" style="width:76px"></label><label class="s">Takes<input type="number" id="ftk" value="1" min="1" max="3" style="width:56px"></label></div>
+      <div class="row" style="gap:10px;margin-top:14px;flex-wrap:wrap"><button class="btn pri" id="fg">Generate</button><button class="btn sec" id="fcmp">Base vs Trained</button><button class="btn sec" id="fu">Use as my voice</button><span class="note" id="fgm"></span></div><div id="fgo" class="row" style="gap:14px;margin-top:10px;flex-wrap:wrap"></div>
+      <p class="note" style="margin-top:8px">Speed kam = har line ko zyada time (pehla shabd nahi katega). Tempo = baad me tez/dheema, pitch same. Seed badlo = alag delivery. Takes 2-3 = sabse clean take rakhta hai.</p></div>
+    <div class="card"><div class="hd"><b>4 · Deep fine-tune (asli model training)</b><span id="ftbadge"></span></div>
+      <p class="note">Ye F5-Hindi model ke weights ko tumhare clips par train karta hai, taaki wo tumhari awaaz, accent aur bolne ka andaaz seekhe. Training ke beech har kuch steps par model ek sample bolta hai, to tum sun sakte ho ki awaaz kaise badal rahi hai.</p>
+      <div class="fmeter" id="fmeter"><div></div><span style="left:${10 / 60 * 100}%">10 min · try</span><span style="left:50%">30 min · good</span><span style="left:auto;right:0;transform:none">60 min · great</span></div><p class="note" id="fready"></p>
+      <div class="row" style="gap:12px;flex-wrap:wrap;margin:12px 0"><div class="seg" id="fstp" style="--n:3"><i></i><button data-k="150">Quick · 150</button><button data-k="500">Normal · 500</button><button data-k="1200">Long · 1200</button></div><button class="btn pri" id="ftr">Start training</button><button class="btn sec" id="ftx" style="display:none">Stop</button></div>
+      <div id="ftrun" style="display:none"><div class="pipe" id="ftpipe"></div><div class="kv" id="ftkv"></div><div class="bar"><div id="ftbar"></div></div>
+        <div class="grid2" style="margin-top:12px"><div><div class="note" style="margin-bottom:6px"><b>Loss</b> · neeche jaana = model seekh raha hai</div><canvas class="chart" id="ftchart"></canvas></div><div><div class="note" style="margin-bottom:6px"><b>Spectrogram</b> · latest sample ki awaaz</div><canvas class="spec" id="ftspec"></canvas><div id="ftsamp" class="row" style="gap:10px;flex-wrap:wrap;margin-top:10px"></div></div></div></div></div>
+    <div class="card"><div class="hd"><b>5 · Naye reels me use karo</b><div class="tg" id="fa"><div class="sw"></div>Auto-apply</div></div><p class="note" id="fact"></p></div></div>`;
+    $('#fo').onclick = () => api('POST', '/api/ft/open');
+    $('#fp').onclick = async () => { const r = await api('POST', '/api/ft/prepare'); if (!r.ok) toast(r.error || 'Failed'); ftTick(); };
+    const sl = (id, out, val) => { const e = $(id); e.value = val; $(out).textContent = (+e.value).toFixed(2); e.oninput = () => $(out).textContent = (+e.value).toFixed(2); };
+    const vs = d.active?.voice_style || {}; sl('#fsp', '#fspv', vs.speed || 0.85); sl('#ftp', '#ftpv', vs.tempo || 1);
+    ftSeg('#fmod', () => ftModel, k => { ftModel = k; }); ftSeg('#fstp', () => String(ftSteps), k => { ftSteps = +k; });
+    $('#fg').onclick = () => ftGen([ftModel]); $('#fcmp').onclick = () => ftGen(['base', 'trained']);
+    $('#fu').onclick = async () => { const r = await api('POST', '/api/ft/use', {...ftArgs(), model: ftModel}); toast(r.ok ? 'Saved as your voice' : (r.error || 'Failed')); ftTick(); };
+    $('#fa').onclick = async () => { await api('POST', '/api/ft/auto', {on: !ft.auto}); ftTick(); };
+    $('#ftr').onclick = async () => { const r = await api('POST', '/api/ft/train', {steps: ftSteps}); if (!r.ok) toast(r.error || 'Failed'); ftSpecFor = null; ftTick(); };
+    $('#ftx').onclick = async () => { await api('POST', '/api/ft/train/stop'); ftTick(); };
+  }
+  ftPaint(d);
+}
+function ftSeg(id, get, set) { const el = $(id), bs = [...el.querySelectorAll('button')]; const sync = () => { el.style.setProperty('--i', bs.findIndex(b => b.dataset.k === get())); bs.forEach(b => b.classList.toggle('on', b.dataset.k === get())); }; bs.forEach(b => b.onclick = () => { set(b.dataset.k); sync(); }); sync(); }
+async function ftTick() { await ftLoad(); if (tab === 'finetune' && !openJob && builtFor === 'finetune') ftPaint(ft); }
+function ftPaint(d) {
+  const pr = d.prep || {}, tr = d.train || {}, live = c => !c.skip, used = d.clips.filter(live), avg = used.length ? Math.round(used.reduce((a, c) => a + (c.score || 0), 0) / used.length) : 0, clipSec = used.reduce((a, c) => a + c.dur, 0);
+  $('#fst').innerHTML = [[ftMin(d.seconds) + ' min', 'Recording'], [String(used.length), 'Clips ready'], [avg ? avg + '/100' : '—', 'Avg quality'], [d.model ? d.model.steps + ' steps' : 'Base', 'Model']].map(([b, s]) => `<div class="stat"><small>${s}</small><b>${b}</b></div>`).join('');
+  const st = [d.recordings.length > 0, d.clips.length > 0, !!ftSel && d.clips.length > 0, !!d.model, !!d.active], cur = st.indexOf(false);
+  $('#fsteps').innerHTML = ['Record', 'Prepare', 'Pick clip', 'Train', 'Use'].map((n, i) => `<div class="${st[i] ? 'ok' : i === cur ? 'cur' : ''}"><i>${st[i] ? '✓' : i + 1}</i>${n}</div>`).join('');
+  const rk = JSON.stringify(d.recordings); if ($('#frecs').dataset.k !== rk) { $('#frecs').dataset.k = rk; $('#frecs').innerHTML = ''; d.recordings.forEach((r, i) => { const e = document.createElement('div'); e.appendChild(audioPlayer(`/api/ft/rec/${i}?t=${TOKEN}`, `${r.name.replace(/\.[^.]+$/, '')} · ${r.sec}s`)); $('#frecs').appendChild(e); }); }
+  // prepare progress
+  const stages = ['decode', 'clean', 'split', 'transcribe'], si = stages.indexOf(pr.stage);
+  $('#fprep').innerHTML = pr.status === 'running' ? `<div class="pipe">${['Decode', 'Clean noise', 'Find pauses + cut', 'Whisper transcript'].map((n, i) => `<span class="${i < si ? 'ok' : i === si ? 'on' : ''}">${n}</span>`).join('')}</div><div class="note">Recording ${(pr.i || 0) + 1} / ${pr.n || 1} · ${esc(pr.file || '')}</div><div class="bar" style="margin:8px 0"><div style="width:${Math.round((((pr.i || 0) + (si + 1) / 4) / (pr.n || 1)) * 100)}%"></div></div><div class="chips">${(pr.done || []).map(c => `<span style="background:${ftCol(c.score)}22;color:${ftCol(c.score)}">${c.clip} · ${c.dur}s · ${c.score}</span>`).join('')}</div>`
+    : pr.status === 'error' ? `<p class="note" style="color:var(--red)">Prepare failed: ${esc(pr.msg || '')}</p>` : '';
+  $('#fp').classList.toggle('loading', pr.status === 'running');
+  const wk = JSON.stringify(d.waves.map(w => [w.name, w.clips.map(c => c.score)])) + ftSel;
+  if ($('#fwaves').dataset.k !== wk) { $('#fwaves').dataset.k = wk; $('#fwaves').innerHTML = d.waves.length ? d.waves.map((w, i) => `<div class="wave"><div class="lb"><span>${esc(w.name)}</span><span>${w.dur.toFixed(1)}s · ${w.clips.length} clips</span></div><canvas data-w="${i}"></canvas></div>`).join('') : `<div class="empty">${d.recordings.length ? 'Ab "Prepare clips" dabao.' : 'Folder me koi recording nahi.'}</div>`;
+    $('#fwaves').querySelectorAll('canvas').forEach(cv => { const w = d.waves[+cv.dataset.w]; ftWave(cv, w, null); cv.onclick = e => { const t = (e.offsetX / cv.clientWidth) * w.dur, c = w.clips.find(c => t >= c.start && t <= c.start + c.dur); if (c) { ftSel = c.name; ftPlayRegion(cv, w, c); ftPaint(ft); } }; }); }
+  // clips
+  $('#fcn').textContent = d.clips.length ? `${used.length} / ${d.clips.length} in training · ${ftMin(clipSec)} min` : '';
+  const sorted = [...d.clips].sort((a, b) => (b.score || 0) - (a.score || 0)), best = sorted[0]?.name, fc = $('#fc'), key = JSON.stringify(d.clips.map(c => [c.name, c.text, c.skip])) + ftSel + (d.active?.clip || '');
+  if (fc.dataset.k !== key) { fc.dataset.k = key;
+    fc.innerHTML = sorted.length ? sorted.map(c => `<div class="clip ${c.name === ftSel ? 'sel' : ''} ${c.skip ? 'skip' : ''}"><div class="ring" style="background:conic-gradient(${ftCol(c.score)} ${c.score * 3.6}deg,#eee7d6 0)"><b>${c.score}</b></div><div>
+      <div class="row" style="gap:8px"><span data-ap="${c.name}" style="flex:1"></span><label class="note" style="display:flex;gap:5px;align-items:center;cursor:pointer"><input type="radio" name="fcs" value="${c.name}" ${c.name === ftSel ? 'checked' : ''}>Reference</label></div>
+      <div class="meta">${c.name === best ? '<span class="badge g">Best</span>' : ''}${d.active?.clip === c.name ? '<span class="badge">In use</span>' : ''}<span>${c.dur}s</span><span>clarity ${c.snr ?? '—'} dB</span><span>level ${c.rms ?? '—'} dB</span><span>speech ${c.speech ?? '—'}%</span>${c.clip > 0.05 ? '<span style="color:var(--red)">clipping</span>' : ''}</div>
+      <textarea data-tx="${c.name}" style="height:42px" spellcheck="false">${esc(c.text)}</textarea><div class="row" style="gap:8px;margin-top:5px"><button class="btn sec sm" data-sv="${c.name}">Save text</button><button class="btn sec sm" data-sk="${c.name}">${c.skip ? 'Include' : 'Skip'}</button></div></div></div>`).join('') : '<div class="empty">Pehle "Prepare clips" dabao.</div>';
+    fc.querySelectorAll('[data-ap]').forEach(e => e.appendChild(audioPlayer(`/api/ft/clipaudio/${e.dataset.ap}?t=${TOKEN}`, e.dataset.ap)));
+    fc.querySelectorAll('[name=fcs]').forEach(r => r.onchange = () => { ftSel = r.value; ftPaint(ft); });
+    fc.querySelectorAll('[data-sv]').forEach(b => b.onclick = async () => { const n = b.dataset.sv; await api('POST', '/api/ft/clip', {name: n, text: fc.querySelector(`[data-tx="${n}"]`).value}); toast('Saved'); ftTick(); });
+    fc.querySelectorAll('[data-sk]').forEach(b => b.onclick = async () => { const c = ft.clips.find(x => x.name === b.dataset.sk); await api('POST', '/api/ft/clip', {name: c.name, skip: !c.skip}); ftTick(); }); }
+  $('#fcmp').style.display = d.model ? '' : 'none'; $('#fmod').style.opacity = d.model ? 1 : .45; if (!d.model && ftModel === 'trained') { ftModel = 'base'; ftSeg('#fmod', () => ftModel, k => { ftModel = k; }); }
+  // training
+  const mins = clipSec / 60; $('#fmeter div').style.width = Math.min(100, mins / 60 * 100) + '%';
+  $('#fready').innerHTML = mins >= 30 ? `<b style="color:#166534">${ftMin(clipSec)} min clean audio. Training ke liye achha data hai.</b>` : mins >= 10 ? `${ftMin(clipSec)} min. Training chal sakti hai, 30 min par results kaafi behtar honge.` : `<b>${ftMin(clipSec)} min</b> abhi. Isse kam data par model overfit ho sakta hai (awaaz atak sakti hai), to ise experiment samjho aur hamesha <b>Base vs Trained</b> sun ke hi use karo. Shant kamre me Voice Memos se 10-30 min aur record karo.`;
+  const running = tr.status === 'running';
+  $('#ftr').style.display = running ? 'none' : ''; $('#ftx').style.display = running ? '' : 'none'; $('#ftr').disabled = used.length < 3 || pr.status === 'running'; $('#ftr').textContent = d.model ? 'Train again' : 'Start training';
+  $('#ftbadge').innerHTML = running ? '<span class="badge">Training…</span>' : d.model ? `<span class="badge g">Trained · ${d.model.steps} steps · ${d.model.minutes} min data</span>` : '';
+  const show = tr.status && tr.status !== 'idle'; $('#ftrun').style.display = show || d.samples.length ? '' : 'none';
+  if (show || d.samples.length) {
+    const ph = ['load', 'data', 'train', 'export', 'done'], pi = tr.status === 'done' ? 4 : ph.indexOf(tr.phase);
+    $('#ftpipe').innerHTML = ['Load base model', 'Build dataset', 'Training', 'Export model'].map((n, i) => `<span class="${i < pi ? 'ok' : i === pi && running ? 'on' : i === pi ? 'ok' : ''}">${n}</span>`).join('');
+    const ls = tr.losses || [], last = ls[ls.length - 1], el = tr.sec || 0, rate = tr.step ? el / tr.step : 0, eta = rate && tr.total ? Math.max(0, (tr.total - tr.step) * rate) : 0, mmss = s => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
+    $('#ftkv').innerHTML = `<div><span class="note">Step</span><b>${tr.step || 0} / ${tr.total || '—'}</b></div><div><span class="note">Loss</span><b>${last ? last[1].toFixed(3) : '—'}</b></div><div><span class="note">Elapsed</span><b>${mmss(el)}</b></div><div><span class="note">ETA</span><b>${running && eta ? mmss(eta) : '—'}</b></div><div><span class="note">Status</span><b>${esc(tr.status === 'error' ? 'Error' : tr.status === 'stopped' ? 'Stopped' : tr.status === 'done' ? 'Done' : ({load: 'Loading model', data: 'Dataset', train: 'Training', export: 'Exporting'})[tr.phase] || tr.msg || '')}</b></div>`;
+    if (tr.status === 'error') $('#ftkv').innerHTML += `<div class="note" style="color:var(--red);flex-basis:100%">${esc(tr.msg || '')}</div>`;
+    $('#ftbar').style.width = (tr.total ? Math.min(100, (tr.step || 0) / tr.total * 100) : 0) + '%';
+    ftChart($('#ftchart'), ls, tr.total);
+    const sk = d.samples.join(','); if ($('#ftsamp').dataset.k !== sk) { $('#ftsamp').dataset.k = sk; $('#ftsamp').innerHTML = d.samples.length ? '' : '<span class="note">Pehla sample ~1/5 training par aayega.</span>'; d.samples.forEach(n => { const s = document.createElement('div'); s.appendChild(audioPlayer(`/api/ft/sample/${n}?t=${TOKEN}`, 'Step ' + n)); s.onclick = () => ftSpec(n); $('#ftsamp').appendChild(s); }); if (d.samples.length) ftSpec(d.samples[d.samples.length - 1]); }
+  }
+  $('#fa').classList.toggle('on', d.auto);
+  $('#fact').textContent = d.active ? `In use: clip ${d.active.clip} · ${d.active.model === 'trained' ? 'my trained model' : 'base F5-Hindi'} · speed ${d.active.voice_style.speed}${d.active.voice_style.tempo ? ' · tempo ' + d.active.voice_style.tempo : ''}. ${d.auto ? 'Har naye reel me apne aap lagega (agar script me apna voice_style nahi hai).' : 'Auto-apply off hai: on karoge tab naye reels me lagega.'}` : 'Abhi koi tuned voice save nahi hui. Step 3 me "Use as my voice" dabao.';
+  clearTimeout(ftPoll); if (pr.status === 'running' || running) ftPoll = setTimeout(() => tab === 'finetune' && ftTick(), 1500);
+}
+function ftWave(cv, w, head) { const dpr = devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr; const g = cv.getContext('2d'); g.scale(dpr, dpr);
+  const n = w.peaks.length, bw = W / n, mx = Math.max(...w.peaks, 0.01);
+  w.clips.forEach(c => { const x = c.start / w.dur * W, cw = c.dur / w.dur * W; g.fillStyle = ftCol(c.score) + (c.name === ftSel ? '38' : '1a'); g.beginPath(); g.roundRect(x + 1, 0, cw - 2, H, 8); g.fill(); g.fillStyle = ftCol(c.score); g.font = '600 10px Inter,system-ui'; g.fillText(c.name.split('_')[1] + ' · ' + c.score, x + 6, 12); });
+  for (let i = 0; i < n; i++) { const t = i / n * w.dur, c = w.clips.find(c => t >= c.start && t <= c.start + c.dur), h = Math.max(1.5, w.peaks[i] / mx * (H - 22)); g.fillStyle = c ? ftCol(c.score) : '#cfc7b4'; g.fillRect(i * bw, (H + 12 - h) / 2, Math.max(1, bw - 0.6), h); }
+  if (head != null) { g.fillStyle = '#1c1b22'; g.fillRect(head / w.dur * W - 1, 0, 2, H); } }
+let ftAud = null; function ftPlayRegion(cv, w, c) { if (ftAud) ftAud.pause(); const a = ftAud = new Audio(`/api/ft/clipaudio/${c.name}?t=${TOKEN}`); a.play(); const step = () => { if (a !== ftAud) return; ftWave(cv, w, Math.min(c.start + a.currentTime, c.start + c.dur)); if (!a.paused && !a.ended) requestAnimationFrame(step); else ftWave(cv, w, null); }; a.onplay = step; }
+function ftChart(cv, ls, total) { const dpr = devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr; const g = cv.getContext('2d'); g.scale(dpr, dpr);
+  const L = 38, R = 10, T = 10, B = 22; g.font = '10px Inter,system-ui'; g.fillStyle = '#8a8794';
+  if (ls.length < 2) { g.fillText('Loss yahan live dikhega…', L, H / 2); return; }
+  const ys = ls.map(p => p[1]), lo = Math.min(...ys), hi = Math.max(...ys), mx = Math.max(total || 0, ls[ls.length - 1][0]), X = s => L + s / mx * (W - L - R), Y = y => T + (1 - (y - lo) / ((hi - lo) || 1)) * (H - T - B);
+  g.strokeStyle = '#ece6d8'; g.lineWidth = 1; for (let i = 0; i <= 3; i++) { const y = T + i / 3 * (H - T - B); g.beginPath(); g.moveTo(L, y); g.lineTo(W - R, y); g.stroke(); g.fillText((hi - i / 3 * (hi - lo)).toFixed(2), 2, y + 3); }
+  g.fillText('0', L, H - 6); g.fillText(String(mx), W - R - 24, H - 6);
+  g.strokeStyle = 'rgba(59,130,246,.28)'; g.beginPath(); ls.forEach((p, i) => i ? g.lineTo(X(p[0]), Y(p[1])) : g.moveTo(X(p[0]), Y(p[1]))); g.stroke();
+  let e = ys[0]; const sm = ls.map(p => (e = e * 0.92 + p[1] * 0.08, [p[0], e])); const gr = g.createLinearGradient(L, 0, W, 0); gr.addColorStop(0, '#3b82f6'); gr.addColorStop(1, '#8b5cf6');
+  g.strokeStyle = gr; g.lineWidth = 2.5; g.beginPath(); sm.forEach((p, i) => i ? g.lineTo(X(p[0]), Y(p[1])) : g.moveTo(X(p[0]), Y(p[1]))); g.stroke();
+  const lp = sm[sm.length - 1]; g.fillStyle = '#8b5cf6'; g.beginPath(); g.arc(X(lp[0]), Y(lp[1]), 4, 0, 7); g.fill(); }
+async function ftSpec(n) { if (ftSpecFor === n) return; ftSpecFor = n; const cv = $('#ftspec'); if (!cv) return;
+  try { const buf = await (await fetch(`/api/ft/sample/${n}?t=${TOKEN}`)).arrayBuffer(), ac = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 1, 24000), ab = await ac.decodeAudioData(buf), x = ab.getChannelData(0);
+    const N = 512, hop = 256, cols = Math.max(1, Math.floor((x.length - N) / hop)), rows = 128, img = [], win = Float32Array.from({length: N}, (_, i) => 0.5 - 0.5 * Math.cos(2 * Math.PI * i / N));
+    const fft = (re, im) => { for (let i = 1, j = 0; i < N; i++) { let b = N >> 1; for (; j & b; b >>= 1) j ^= b; j ^= b; if (i < j) { [re[i], re[j]] = [re[j], re[i]]; [im[i], im[j]] = [im[j], im[i]]; } } for (let len = 2; len <= N; len <<= 1) { const a = -2 * Math.PI / len; for (let i = 0; i < N; i += len) for (let k = 0; k < len / 2; k++) { const c = Math.cos(a * k), s = Math.sin(a * k), ur = re[i + k], ui = im[i + k], vr = re[i + k + len / 2] * c - im[i + k + len / 2] * s, vi = re[i + k + len / 2] * s + im[i + k + len / 2] * c; re[i + k] = ur + vr; im[i + k] = ui + vi; re[i + k + len / 2] = ur - vr; im[i + k + len / 2] = ui - vi; } } };
+    let mx = -1e9; for (let c = 0; c < cols; c++) { const re = new Float32Array(N), im = new Float32Array(N); for (let i = 0; i < N; i++) re[i] = (x[c * hop + i] || 0) * win[i]; fft(re, im); const col = new Float32Array(rows); for (let r = 0; r < rows; r++) { const k = Math.floor(Math.pow(r / rows, 1.6) * (N / 2 - 1)) + 1; col[r] = 10 * Math.log10(re[k] * re[k] + im[k] * im[k] + 1e-9); mx = Math.max(mx, col[r]); } img.push(col); }
+    const dpr = devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr; const g = cv.getContext('2d'), id = g.createImageData(cv.width, cv.height);
+    const cmap = t => [Math.min(255, 30 + 400 * t), Math.min(255, Math.max(0, 600 * (t - 0.45))), Math.min(255, 90 + 250 * Math.sin(Math.PI * Math.min(1, t * 1.4)))];
+    for (let px = 0; px < cv.width; px++) { const col = img[Math.floor(px / cv.width * cols)]; for (let py = 0; py < cv.height; py++) { const r = Math.floor((1 - py / cv.height) * (rows - 1)), t = Math.max(0, Math.min(1, (col[r] - mx + 70) / 70)), [R, G, B] = cmap(t * t), o = (py * cv.width + px) * 4; id.data[o] = R; id.data[o + 1] = G; id.data[o + 2] = B; id.data[o + 3] = 255; } }
+    g.putImageData(id, 0, 0); g.fillStyle = 'rgba(255,255,255,.8)'; g.font = `${11 * dpr}px Inter,system-ui`; g.fillText('Step ' + n, 8 * dpr, 16 * dpr);
+  } catch (e) { ftSpecFor = null; } }
+const ftArgs = () => ({clip: ftSel, text: $('#ftt').value, speed: +$('#fsp').value, tempo: +$('#ftp').value, seed: +$('#fsd').value, takes: +$('#ftk').value});
+async function ftGen(models) {
+  const b = $('#fg'), m = $('#fgm'); b.classList.add('loading'); $('#fgo').innerHTML = '';
+  for (const md of models) { m.textContent = `Generating (${md === 'trained' ? 'my trained' : 'base'})… pehli baar model load me ~1 min`;
+    const r = await api('POST', '/api/ft/test', {...ftArgs(), model: md}); if (!r.id) { m.textContent = r.error || 'Failed'; continue; }
+    for (let i = 0; i < 300; i++) { await new Promise(x => setTimeout(x, 1500)); const t = await api('GET', '/api/voices/test/' + r.id);
+      if (t.status === 'done') { const a = ftArgs(), s = document.createElement('div'); s.appendChild(audioPlayer(`/api/voices/audio/${r.id}?t=${TOKEN}`, `${md === 'trained' ? 'Trained' : 'Base'} · ${ftSel} · speed ${a.speed} · seed ${a.seed}`)); $('#fgo').appendChild(s); m.textContent = ''; break; }
+      if (t.status === 'error') { m.textContent = 'Error: ' + (t.error || ''); break; } } }
+  b.classList.remove('loading');
+}
+/* voices */
+let vtest = null;
+function renderVoices() {
+  const v = $('#view'); const cp = S.projects.find(p => p.id === cur); const dv = cp?.voice || 'cloned';
+  if (builtFor !== 'voices') { builtFor = 'voices';
+    v.innerHTML = `<div class="view"><h1>Voices <small id="pname"></small></h1><p class="sub">Local voice models. The default is used for every reel in this project.</p>
+    <div class="card"><b>Test a voice</b><textarea id="vt" style="height:70px;margin-top:10px" spellcheck="false">नमस्ते, ये क्यू से बनी आवाज़ का टेस्ट है।</textarea>
+    <div class="row" style="margin-top:12px;gap:12px"><div id="vs"></div><button class="btn pri" id="vp"></button><span id="vm" class="hint"></span></div>
+    <div class="row" style="margin-top:14px;gap:14px;flex-wrap:wrap"><b style="font-size:13px">Natural</b><input type="range" id="nat" min="0" max="1" step="0.1" style="width:200px;accent-color:#3b82f6"><span class="hint" id="natv"></span><button class="btn sec sm" id="ab">A/B compare</button></div><div id="abo" class="row" style="gap:18px;margin-top:10px"></div><p class="hint" style="margin-top:8px">Natural = more expressive delivery, 3 takes per line with the livelier one picked, light EQ and room. 0 = old behaviour. Applies to the next reel.</p></div>
+    <div class="sec"><h2>Voice models</h2><div class="row" style="gap:10px"><div class="seg" id="vg" style="--n:3"></div><div class="seg" id="vgl" style="--n:3"></div></div></div><div id="vl"></div></div>`;
+    const mk2 = (id, opts, get, set) => { const el = $(id); el.innerHTML = '<i></i>' + opts.map(([k, n]) => `<button data-k="${k}">${n}</button>`).join(''); const sync = () => { el.style.setProperty('--i', opts.findIndex(o => o[0] === get())); el.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.k === get())); }; el.querySelectorAll('button').forEach(b => b.onclick = () => { set(b.dataset.k); sync(); const vs0 = $('#vs'); vs0.dataset.k = ''; $('#vl').dataset.k = ''; renderVoices(); }); sync(); };
+    mk2('#vg', [['all', 'All genders'], ['male', 'Male'], ['female', 'Female']], () => vG, x => vG = x);
+    mk2('#vgl', [['all', 'All languages'], ['hindi', 'Hindi'], ['english', 'English']], () => vL, x => vL = x);
+    $('#ab').onclick = abCompare; const nat = $('#nat'); nat.value = S.settings.natural || 0; $('#natv').textContent = nat.value; nat.oninput = () => { $('#natv').textContent = nat.value; }; nat.onchange = () => api('POST', '/api/settings', {natural: +nat.value}).then(r => { S.settings = r; toast('Natural ' + nat.value); });
+    vdd = dropdown($('#vs'), {items: [], value: 'cloned', onAction: it => { if (it.action && !it.action.disabled) { api('POST', `/api/voices/${it.v}/download`); toast('Download started'); } }}); setPlay('idle'); $('#vp').onclick = playTest; }
+  $('#pname').textContent = cp?.name || '';
+  const VF = S.voices.filter(vOK); const vs = $('#vs'), k2 = JSON.stringify([VF.map(x => [x.id, x.installed, x.dl?.status])]); if (vs.dataset.k !== k2) { vs.dataset.k = k2;
+    const tg = x => [x.gender, x.lang, x.license, ...(x.nc ? ['Non-commercial'] : [])];
+    const ready = VF.filter(x => x.installed).map(x => ({v: x.id, name: x.name, tags: tg(x), icon: 'mic'}));
+    const off = VF.filter(x => !x.installed).map(x => ({v: x.id, name: x.name, tags: tg(x), icon: 'mic', off: true, size: x.size, note: x.note || '',
+      action: x.dl?.status === 'downloading' ? {label: 'Downloading…', disabled: true} : x.avail === 'download' ? {label: 'Download ' + x.size} : {label: x.avail === 'gated' ? 'Needs Hugging Face access' : 'Not available yet', disabled: true}}));
+    vdd.set([{head: 'Ready'}, ...ready, {head: 'Not downloaded'}, ...off]); }
+  const vl = $('#vl'), sig = JSON.stringify([VF, dv]); if (vl.dataset.k === sig) return; vl.dataset.k = sig;
+  vl.innerHTML = VF.map(x => { const d = x.dl;
+    const act = x.installed ? (x.id === dv ? '<span class="chip done">✓ Default</span>' : x.pipeline ? `<button class="btn sec sm" data-def="${x.id}">Set as default</button>` : '<span class="chip queued">Preview only</span>')
+      : d?.status === 'downloading' ? `<span class="spin"></span><span class="hint">${esc(d.msg || '')}</span>` : x.avail === 'gated' ? '<span class="chip paused">Needs Hugging Face access</span>' : x.avail === 'soon' ? '<span class="chip queued">Not available yet</span>' : `<button class="btn pri sm" data-dl="${x.id}">${ic('dl')}Download ${esc(x.size)}</button>`;
+    const dvs = (S.projects.find(q => q.id === cur) || {}).voiceStyle || 'normal';
+    const sty = x.styles && x.installed ? `<select class="vsty" data-st="${x.id}" title="Style">${x.styles.map(t => `<option value="${t}"${x.id === dv && t === dvs ? ' selected' : ''}>${t}</option>`).join('')}</select>` : '';
+    return `<div class="card vc"${x.sample ? ` style="flex-wrap:wrap"` : ''}><div class="t"><b>${esc(x.name)}</b><small>${esc(x.engine)} · ${esc(x.desc)}</small>${d?.status === 'error' ? `<div class="err">${esc(d.msg)}</div>` : ''}</div><span class="lic">${esc(x.license)}</span>${sty}${act}${x.sample && x.installed ? `<div class="vsmp" data-smp="${x.id}" style="flex-basis:100%;margin-top:8px"></div>` : ''}</div>`; }).join('');
+  const smp = el => { const v = S.voices.find(q => q.id === el.dataset.smp), st = (vl.querySelector(`[data-st="${v.id}"]`) || {}).value || 'normal'; el.innerHTML = ''; el.appendChild(audioPlayer(`/api/voices/sample/${v.sample}-${st}?t=${TOKEN}`, 'Sample · ' + st)); };
+  vl.querySelectorAll('[data-smp]').forEach(smp);
+  vl.querySelectorAll('[data-st]').forEach(sel => sel.onchange = async () => { const el = vl.querySelector(`[data-smp="${sel.dataset.st}"]`); if (el) smp(el); vlast = null;
+    if (sel.dataset.st === dv) { await api('POST', `/api/projects/${cur}/voice`, {voice: dv, style: sel.value}); toast('Style set: ' + sel.value); } });
+  vl.querySelectorAll('[data-def]').forEach(b => b.onclick = async () => { const st = (vl.querySelector(`[data-st="${b.dataset.def}"]`) || {}).value; await api('POST', `/api/projects/${cur}/voice`, {voice: b.dataset.def, style: st}); toast('Default voice set' + (st ? ' · ' + st : '')); });
+  vl.querySelectorAll('[data-dl]').forEach(b => b.onclick = () => { api('POST', `/api/voices/${b.dataset.dl}/download`); toast('Download started'); });
+}
+let vdd, vaud = null, vlast = null, vG = 'all', vL = 'all';
+const vOK = x => (vG === 'all' || x.gender.toLowerCase().includes(vG)) && (vL === 'all' || x.lang.toLowerCase().includes(vL));
+function setPlay(st) { const b = $('#vp'); if (!b) return; b.classList.toggle('loading', st === 'loading'); b.classList.toggle('red', false);
+  b.innerHTML = st === 'playing' ? '<span class="wv"><i></i><i></i><i></i><i></i></span>Stop' : st === 'loading' ? 'Generating…' : ic('play') + 'Play'; b.dataset.st = st; }
+function stopAudio() { if (vaud) { vaud.pause(); vaud = null; } setPlay('idle'); }
+const fmtT = t => isFinite(t) ? Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0') : '0:00';
+function audioPlayer(src, label) {
+  const el = document.createElement('div'); el.className = 'ap';
+  el.innerHTML = `<button class="ap-b" type="button">${ic('play')}</button><div class="ap-m"><div class="ap-l">${esc(label)}</div><canvas class="ap-w"></canvas></div><span class="ap-t">0:00 / 0:00</span>`;
+  const a = new Audio(src), btn = $('.ap-b', el), cv = $('canvas', el), tm = $('.ap-t', el); let peaks = null, raf = 0;
+  const draw = () => { const dpr = devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight; cv.width = w * dpr; cv.height = h * dpr; const g = cv.getContext('2d'); g.scale(dpr, dpr); g.clearRect(0, 0, w, h);
+    const n = 64, p = a.duration ? a.currentTime / a.duration : 0, bw = w / n;
+    for (let i = 0; i < n; i++) { const v = peaks ? peaks[i] : 0.25 + 0.2 * Math.sin(i * 0.7 + a.currentTime * 6) * (a.paused ? 0 : 1), bh = Math.max(3, v * h); g.fillStyle = i / n <= p ? '#3b82f6' : '#d9d3c2'; g.beginPath(); g.roundRect(i * bw + 1, (h - bh) / 2, Math.max(2, bw - 3), bh, 2); g.fill(); }
+    tm.textContent = fmtT(a.currentTime) + ' / ' + fmtT(a.duration); };
+  const tick = () => { draw(); if (!a.paused) raf = requestAnimationFrame(tick); };
+  btn.onclick = () => { if (a.paused) { (window.__aps || []).forEach(x => x !== a && x.pause()); a.play().catch(() => toast('Could not play')); } else a.pause(); };
+  a.onplay = () => { btn.innerHTML = ic('pause'); tick(); }; a.onpause = a.onended = () => { btn.innerHTML = ic('play'); cancelAnimationFrame(raf); draw(); };
+  a.onloadedmetadata = draw; a.onerror = () => { tm.textContent = 'failed to load'; };
+  cv.onclick = e => { if (a.duration) { a.currentTime = a.duration * (e.offsetX / cv.clientWidth); draw(); } };
+  (window.__aps = window.__aps || []).push(a);
+  fetch(src).then(r => r.arrayBuffer()).then(b => new (window.AudioContext || window.webkitAudioContext)().decodeAudioData(b)).then(buf => { const d = buf.getChannelData(0), n = 64, step = Math.floor(d.length / n); peaks = Array.from({length: n}, (_, i) => { let m = 0; for (let j = 0; j < step; j += 40) m = Math.max(m, Math.abs(d[i * step + j] || 0)); return m; }); const mx = Math.max(...peaks) || 1; peaks = peaks.map(v => Math.max(0.08, v / mx)); draw(); }).catch(() => {});
+  requestAnimationFrame(draw); return el;
+}
+async function abCompare() {
+  const b = $('#ab'), o = $('#abo'); b.classList.add('loading'); o.innerHTML = '<span class="hint">Generating old and new (about 1.5 min)…</span>';
+  const r = await api('POST', '/api/voices/ab', {text: $('#vt').value, voice: vdd.value, natural: Math.max(0.3, +$('#nat').value || 0.8)}); if (!r.old) { o.textContent = r.error || 'Failed'; b.classList.remove('loading'); return; }
+  const wait = async id => { for (let i = 0; i < 300; i++) { await new Promise(x => setTimeout(x, 1500)); const t = await api('GET', '/api/voices/test/' + id); if (t.status === 'done') return true; if (t.status === 'error') return false; } return false; };
+  const ok1 = await wait(r.old), ok2 = ok1 && await wait(r.neu); b.classList.remove('loading');
+  if (!ok2) { o.textContent = 'Could not generate the samples'; return; }
+  o.innerHTML = '<div class="col" id="aold"></div><div class="col" id="anew"></div>';
+  $('#aold').appendChild(audioPlayer(`/api/voices/audio/${r.old}?t=${TOKEN}`, 'Old'));
+  $('#anew').appendChild(audioPlayer(`/api/voices/audio/${r.neu}?t=${TOKEN}`, 'New · Natural ' + $('#nat').value));
+  const u = document.createElement('button'); u.className = 'btn sec sm'; u.innerHTML = ic('check') + 'Use this'; u.onclick = () => api('POST', '/api/settings', {natural: Math.max(0.3, +$('#nat').value || 0.8)}).then(x => { S.settings = x; toast('Natural voice is on for the next reel'); }); $('#anew').appendChild(u);
+}
+async function playTest() {
+  const b = $('#vp'), m = $('#vm'); if (b.dataset.st === 'playing') return stopAudio();
+  const vst = ($(`[data-st="${vdd.value}"]`) || {}).value || 'normal', key = vdd.value + '|' + vst + '|' + $('#vt').value; let id = vlast && vlast.key === key ? vlast.id : null;
+  if (!id) { setPlay('loading'); m.textContent = 'first run loads the model, ~30 s';
+    const r = await api('POST', '/api/voices/test', {voice: vdd.value, style: vst, text: $('#vt').value}); if (!r.id) { m.textContent = r.error; return setPlay('idle'); }
+    for (let i = 0; i < 300 && !id; i++) { await new Promise(x => setTimeout(x, 1000)); const t = await api('GET', '/api/voices/test/' + r.id);
+      if (t.status === 'done') id = r.id; if (t.status === 'error') { m.textContent = 'Failed: ' + (t.error || ''); return setPlay('idle'); } }
+    if (!id) { m.textContent = 'Timed out'; return setPlay('idle'); } vlast = {key, id}; }
+  m.textContent = ''; vaud = new Audio(`/api/voices/audio/${id}?t=${TOKEN}`); vaud.onended = () => { vaud = null; setPlay('idle'); }; vaud.onerror = () => { m.textContent = 'Could not play'; setPlay('idle'); };
+  setPlay('playing'); vaud.play().catch(() => { m.textContent = 'Could not play'; setPlay('idle'); });
+}
+
+/* job detail */
+const fmtD = ms => { const t = Math.round(ms / 1000); return t >= 60 ? `${Math.floor(t / 60)}m ${t % 60}s` : `${t}s`; };
+function renderJob() {
+  const j = S.jobs.find(x => x.id === openJob); if (!j) { openJob = null; builtFor = null; return render(); }
+  const v = $('#view');
+  if (builtFor !== j.id) {
+    builtFor = j.id;
+    v.innerHTML = `<div class="view"><button class="back">← Back</button><h1 id="jt"></h1><p class="sub" id="js"></p><div class="look" id="lk"></div>
+    <div class="card"><div class="row"><span class="chip" id="jchip"></span><div style="flex:1"><div class="bar" style="margin:0"><div id="jbar"></div></div></div><b id="jpct"></b><div class="row" id="jctl"></div></div><div class="err" id="jerr" style="display:none"></div></div>
+    <div class="steps">${Object.keys(STEP).map(k => `<div class="step waiting ${openSteps.has(k) ? 'open' : ''}" data-k="${k}"><div class="sh"><div class="ic">${TICK}</div><div class="nm">${STEP[k][0]}</div><div class="dt"></div></div>
+      <div class="more"><div><p>${STEP[k][1]}</p><div class="live"></div>${k === 'final' ? '<div id="fx"></div>' : ''}</div></div></div>`).join('')}</div><div id="res"></div></div>`;
+    $('.back').onclick = () => { openJob = null; builtFor = null; $('#view').innerHTML = ''; render(); };
+    v.querySelectorAll('.step').forEach(e => e.onclick = () => { e.classList.toggle('open'); e.classList.contains('open') ? openSteps.add(e.dataset.k) : openSteps.delete(e.dataset.k); });
+  }
+  $('#jt').textContent = (j.kind === 'carousel' || !j.day ? '' : `Day ${j.day} · `) + j.title; $('#js').textContent = statusLine(j) + (j.status === 'running' && j.eta ? ' · Should be ready by ' + new Date(j.eta.finishAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '');
+  const lk = $('#lk'); if (j.look && lk.dataset.k !== j.id) { lk.dataset.k = j.id; const l = j.look; lk.innerHTML = 'Look: ' + (l.colors ? [l.colors.bg, l.colors.a, l.colors.b, l.colors.c].map(c => `<i style="background:${c}"></i>`).join('') : '') + `${esc(l.name || '')} · ${esc(l.style)}${l.mode ? ' · ' + l.mode : ''}`; }
+  const c = $('#jchip'); c.className = 'chip ' + j.status; c.textContent = label(j); $('#jbar').style.width = j.progress + '%'; $('#jpct').textContent = j.progress + '%';
+  ctls($('#jctl'), j);
+  const er = $('#jerr'); er.style.display = j.error && ['attention', 'retrying'].includes(j.status) ? 'block' : 'none'; er.textContent = j.error || '';
+  Object.entries(j.steps).forEach(([k, s]) => { const e = $(`.step[data-k="${k}"]`); if (!e) return; const cls = 'step ' + s.status + (e.classList.contains('open') ? ' open' : ''); if (e.className !== cls) e.className = cls;
+    $('.dt', e).textContent = s.status === 'waiting' ? '' : (s.detail || (s.status === 'done' ? 'done' + (s.doneMs ? ' · took ' + fmtD(s.doneMs) : '') : '')) + (s.status === 'running' && s.pct != null && k !== 'voice' ? ` · ${s.pct}%` : '');
+    { let tm = $('.tm', e); if (!tm) { tm = document.createElement('div'); tm.className = 'tm'; tm.style.cssText = 'color:var(--mute);font-size:12px;margin-top:6px'; $('.live', e).after(tm); }
+      const parts = []; if (s.estMs >= 1000) parts.push('est ' + fmtD(s.estMs)); if (s.status === 'done' && s.doneMs) parts.push('took ' + fmtD(s.doneMs));
+      if (s.status === 'running' && s.startedAt && s.estMs && Date.now() - s.startedAt > 1.8 * s.estMs) parts.push('Taking longer than usual');
+      tm.textContent = parts.join(' · '); if (s.status === 'running' && parts.includes('Taking longer than usual')) $('.dt', e).textContent += ' · Taking longer than usual'; }
+    $('.live', e).textContent = s.status === 'waiting' ? 'waiting' : `${s.status}${s.detail ? ' · ' + s.detail : ''}${s.pct != null ? ' · ' + s.pct + '%' : ''}`; });
+  const fx = $('#fx'); if (fx && j.status === 'done' && j.kind !== 'carousel' && fx.dataset.d !== '1') { fx.dataset.d = '1';
+    const f = n => `/api/jobs/${j.id}/file/${n}?t=${TOKEN}&v=${j.finishedAt}`;
+    fetch(f('verify.json')).then(r => r.json()).then(cs => { fx.innerHTML = cs.map(c => `<div class="chk ${c.status}"><b>${{pass: '✓', warn: '!', fail: '✕'}[c.status]}</b>${esc(c.name)} <span>${esc(c.detail)}</span></div>`).join('') + `<img class="film" src="${f('filmstrip.png')}"><div style="margin:10px 0 4px 41px"><button class="btn pri sm" id="pp">${ic('play')}Play Preview</button></div>`;
+      $('#pp').onclick = ev => { ev.stopPropagation(); modal(`<video src="${f('reel.mp4')}" controls autoplay playsinline style="max-height:70vh"></video><div class="row" style="margin-top:12px"><button class="btn sec" data-c>Close</button></div>`); }; }).catch(() => { fx.innerHTML = '<div class="chk warn"><b>!</b>No verification data for this older draft</div>'; });
+  }
+  const res = $('#res'); if (j.status === 'done' && j.missing) { if (res.dataset.d !== 'm') { res.dataset.d = 'm'; res.innerHTML = `<div class="sec"><h2>Not rendered</h2></div><div class="card"><p class="hint">The video file for this item is missing. Use Render again at the top.</p></div>`; } }
+  else if (j.status === 'done' && j.kind === 'carousel' && res.dataset.d !== '1') { res.dataset.d = '1';
+    const f = n => `/api/jobs/${j.id}/file/${n}?t=${TOKEN}&v=${j.finishedAt}`;
+    fetch(f('slides.json')).then(r => r.json()).then(d => { res.innerHTML = `<div class="sec"><h2>Carousel ready 🖼️ <span class="hint">${d.slides.length} slides · swipe</span></h2></div><div class="card"><div class="car">${d.slides.map(n => `<img src="/api/jobs/${j.id}/slide/${n}?t=${TOKEN}&v=${j.finishedAt}">`).join('')}</div>
+      <div class="row" style="justify-content:space-between;margin-top:8px"><b>caption.txt</b><button class="btn sec sm" id="cc">${ic('copy')}Copy Caption</button></div><pre class="cap" id="cap" style="margin-top:8px">…</pre></div>`;
+      fetch(f('caption.txt')).then(r => r.text()).then(t => { $('#cap').textContent = t; $('#cc').onclick = () => navigator.clipboard.writeText(t).then(() => toast('Caption copied ✓')); }); }); }
+  else if (j.status === 'done' && j.kind !== 'carousel' && !j.missing && res.dataset.d !== '1') { res.dataset.d = '1';
+    const f = n => `/api/jobs/${j.id}/file/${n}?t=${TOKEN}&v=${j.finishedAt}`;
+    res.innerHTML = `<div class="sec"><h2>Draft ready 🎬</h2></div><div class="result"><div><video src="${f('reel.mp4')}" controls playsinline></video></div><div class="card"><div class="row" style="align-items:flex-start;gap:14px"><img class="cover" src="${f('cover.jpg')}" alt="cover"><div style="flex:1"><div class="row" style="justify-content:space-between"><b>caption.txt</b><button class="btn sec sm" id="cc">${ic('copy')}Copy Caption</button></div><pre class="cap" id="cap" style="margin-top:8px">…</pre></div></div><div class="row" id="ar" style="margin-top:12px"></div></div></div>`;
+    fetch(f('caption.txt')).then(r => r.text()).then(t => { $('#cap').textContent = t; $('#cc').onclick = () => { navigator.clipboard.writeText(t).then(() => toast('Caption copied ✓')).catch(() => toast('Copy failed')); }; });
+  }
+  const ar = $('#ar'); if (ar) { const st = j.approved ? 'a' : j.rejected ? 'r' : 'n'; if (ar.dataset.s !== st) { ar.dataset.s = st;
+    ar.innerHTML = st === 'a' ? '<span class="chip done">✓ Approved → queue/</span>' : st === 'r' ? '<span class="chip failed">Rejected, note saved</span>' : `<button class="btn ok" id="ap">${ic('check')}Approve</button><button class="btn red" id="rj">${ic('x')}Reject</button>`;
+    if (st === 'n') { $('#ap').onclick = async () => { const r = await api('POST', `/api/jobs/${j.id}/approve`); toast(r.ok ? 'Approved ✓' : 'Error: ' + r.out); };
+      $('#rj').onclick = () => modal('<h4>Reject note</h4><p>What needs fixing? (saved to review.txt)</p><input placeholder="make the hook shorter..."><div class="row"><button class="btn sec" data-c>Cancel</button><button class="btn red" data-ok>Reject</button></div>', async m => { const r = await api('POST', `/api/jobs/${j.id}/reject`, {note: $('input', m).value || 'rejected'}); toast(r.ok ? 'Rejected, note saved' : 'Error'); }); } } }
+}
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => setTab(b.dataset.t));
+poll();
+</script></body></html>

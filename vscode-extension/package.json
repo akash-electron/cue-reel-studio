@@ -1,0 +1,16 @@
+{
+  "name": "cue-send-selection",
+  "displayName": "Send selection to Cue",
+  "description": "Sends the selected code, its language and file name to the Cue app running on this Mac (127.0.0.1 only).",
+  "version": "0.1.0",
+  "publisher": "local",
+  "engines": { "vscode": "^1.80.0" },
+  "activationEvents": ["onCommand:cue.sendSelection"],
+  "main": "./extension.js",
+  "contributes": {
+    "commands": [{ "command": "cue.sendSelection", "title": "Send selection to Cue" }],
+    "keybindings": [{ "command": "cue.sendSelection", "key": "ctrl+alt+c", "mac": "cmd+alt+c", "when": "editorHasSelection" }],
+    "menus": { "editor/context": [{ "command": "cue.sendSelection", "when": "editorHasSelection", "group": "navigation" }] }
+  },
+  "license": "MIT"
+}

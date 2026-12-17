@@ -1,0 +1,13 @@
+{
+  "name": "reel-studio",
+  "version": "1.0.0",
+  "private": true,
+  "main": "app/main.js",
+  "scripts": {
+    "app": "open \"Cue.app\"", "dev": "electron ."
+  },
+  "license": "MIT",
+  "dependencies": {
+    "electron": "^45.5.0"
+  }
+}

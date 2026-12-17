@@ -1,0 +1,3 @@
+1) reel-machine/src/effects.jsx: import {ScreenFlow} from './screenflow'; then register in EFFECTS: screenflow: ScreenFlow,  (scene: {"type":"effect","screen":{"effect":"screenflow","steps":[...flow.json...]}})
+2) reel-machine/src/effects.json: add card {"id":"screenflow","name":"Screen flow","desc":"App walkthrough: camera follows clicks, cursor, morphing screens","fields":["steps"]}
+3) reel-studio/app/main.js: ipcMain.handle('screenflow', (e, steps) => require('./screenflow').capture(win, steps, path.join(REEL, 'public/shots/flow')))  // returns flow.json array
